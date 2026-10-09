@@ -1,0 +1,439 @@
+/* LocationSelectorModal.css — Modern Earth & Green Styled Modal */
+
+.location-modal-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-color: rgba(18, 38, 24, 0.65);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1200;
+  padding: 1rem;
+  animation: fadeInOverlay 0.2s ease-out;
+}
+
+@keyframes fadeInOverlay {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.location-modal {
+  background: #ffffff;
+  border-radius: 16px;
+  width: 100%;
+  max-width: 680px;
+  max-height: 90vh;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 20px 45px rgba(0, 0, 0, 0.22);
+  overflow: hidden;
+  border: 1px solid #d8e6db;
+}
+
+/* Header */
+.location-modal-header {
+  padding: 1.25rem 1.5rem;
+  border-bottom: 1px solid #e2ede5;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: linear-gradient(135deg, #f3f8f4 0%, #e8f4eb 100%);
+}
+
+.header-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.header-icon {
+  font-size: 1.75rem;
+}
+
+.location-modal-header h2 {
+  margin: 0;
+  font-size: 1.25rem;
+  color: #1c3d24;
+  font-weight: 700;
+}
+
+.header-subtitle {
+  margin: 0.2rem 0 0;
+  font-size: 0.82rem;
+  color: #4a6851;
+}
+
+.modal-close-btn {
+  background: none;
+  border: none;
+  font-size: 1.25rem;
+  color: #55725c;
+  cursor: pointer;
+  padding: 0.4rem 0.6rem;
+  border-radius: 8px;
+  transition: all 0.15s ease;
+}
+
+.modal-close-btn:hover {
+  background: #d4e8da;
+  color: #1c3d24;
+}
+
+/* Body */
+.location-modal-body {
+  padding: 1.25rem 1.5rem;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+/* Active Location Badge Card */
+.active-location-card {
+  background: #eaf5ed;
+  border: 1px solid #b7dfc3;
+  border-radius: 12px;
+  padding: 0.9rem 1.1rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.active-location-info {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.active-badge {
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  color: #276738;
+}
+
+.active-location-name {
+  font-size: 1.05rem;
+  color: #17381f;
+}
+
+.active-location-district {
+  font-size: 0.82rem;
+  color: #4a6851;
+}
+
+.active-location-source {
+  font-size: 0.76rem;
+  color: #2b7440;
+  font-weight: 600;
+  margin-top: 0.15rem;
+}
+
+.btn-clear-location {
+  background: #ffffff;
+  border: 1px solid #c7decb;
+  color: #a43030;
+  font-size: 0.82rem;
+  font-weight: 600;
+  padding: 0.45rem 0.85rem;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.btn-clear-location:hover {
+  background: #fdf2f2;
+  border-color: #e59999;
+}
+
+/* Sections */
+.location-section {
+  border: 1px solid #e3ede5;
+  border-radius: 12px;
+  padding: 1rem 1.15rem;
+  background: #fcfdfc;
+}
+
+.section-title-wrap {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.65rem;
+  margin-bottom: 0.85rem;
+}
+
+.section-step {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #2e7d32;
+  color: #ffffff;
+  font-size: 0.78rem;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.section-title-wrap h3 {
+  margin: 0;
+  font-size: 0.98rem;
+  color: #1c3d24;
+  font-weight: 600;
+}
+
+.section-title-wrap p {
+  margin: 0.15rem 0 0;
+  font-size: 0.8rem;
+  color: #5d7564;
+}
+
+/* GPS Button */
+.btn-detect-gps {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  background: linear-gradient(135deg, #2e7d32 0%, #1b5e20 100%);
+  color: #ffffff;
+  border: none;
+  border-radius: 10px;
+  padding: 0.7rem 1.25rem;
+  font-size: 0.92rem;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 4px 10px rgba(46, 125, 50, 0.25);
+  transition: all 0.2s ease;
+}
+
+.btn-detect-gps:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 14px rgba(46, 125, 50, 0.35);
+  background: linear-gradient(135deg, #388e3c 0%, #256f2a 100%);
+}
+
+.btn-detect-gps:disabled {
+  opacity: 0.7;
+  cursor: wait;
+}
+
+.gps-privacy-note {
+  margin: 0.6rem 0 0;
+  font-size: 0.76rem;
+  color: #647b6b;
+}
+
+.location-error-alert {
+  margin-top: 0.75rem;
+  background: #fff4e5;
+  border: 1px solid #ffd8a8;
+  border-radius: 8px;
+  padding: 0.7rem 0.9rem;
+  display: flex;
+  gap: 0.6rem;
+  color: #8c5300;
+  font-size: 0.83rem;
+}
+
+.location-error-alert strong {
+  display: block;
+  margin-bottom: 0.15rem;
+}
+
+.location-error-alert p {
+  margin: 0;
+}
+
+/* Presets Grid */
+.presets-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 0.65rem;
+}
+
+.preset-card-btn {
+  background: #ffffff;
+  border: 1px solid #d3e2d6;
+  border-radius: 10px;
+  padding: 0.65rem 0.8rem;
+  text-align: left;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  transition: all 0.15s ease;
+}
+
+.preset-card-btn:hover {
+  border-color: #2e7d32;
+  background: #f4faf5;
+  transform: translateY(-1px);
+}
+
+.preset-card-btn.selected {
+  border-color: #2e7d32;
+  background: #eaf6ec;
+  box-shadow: 0 0 0 2px rgba(46, 125, 50, 0.2);
+}
+
+.preset-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.88rem;
+  color: #1c3d24;
+}
+
+.preset-active-check {
+  font-size: 0.7rem;
+  color: #2e7d32;
+  font-weight: 700;
+}
+
+.preset-district {
+  font-size: 0.74rem;
+  color: #5b7462;
+}
+
+.preset-badge {
+  font-size: 0.68rem;
+  color: #2b703d;
+  background: #e2f2e5;
+  padding: 0.15rem 0.35rem;
+  border-radius: 4px;
+  align-self: flex-start;
+  margin-top: 0.2rem;
+  font-weight: 600;
+}
+
+/* Manual Form */
+.manual-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.manual-inputs-row {
+  display: flex;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.input-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  flex: 1;
+  min-width: 140px;
+}
+
+.input-group.flex-2 {
+  flex: 2;
+  min-width: 200px;
+}
+
+.input-group label {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #2c4d34;
+}
+
+.input-group input {
+  padding: 0.55rem 0.75rem;
+  border: 1px solid #c7d8cc;
+  border-radius: 8px;
+  font-size: 0.88rem;
+  outline: none;
+  transition: border-color 0.15s;
+}
+
+.input-group input:focus {
+  border-color: #2e7d32;
+  box-shadow: 0 0 0 2px rgba(46, 125, 50, 0.15);
+}
+
+.manual-error-text {
+  color: #b71c1c;
+  font-size: 0.78rem;
+  margin: 0;
+}
+
+.btn-apply-manual {
+  align-self: flex-start;
+  background: #3d6a45;
+  color: #ffffff;
+  border: none;
+  border-radius: 8px;
+  padding: 0.55rem 1rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.btn-apply-manual:hover {
+  background: #2d5234;
+}
+
+/* Footer */
+.location-modal-footer {
+  padding: 1rem 1.5rem;
+  border-top: 1px solid #e5ede7;
+  background: #f8faf8;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.distance-disclaimer {
+  margin: 0;
+  font-size: 0.76rem;
+  color: #5c7463;
+  line-height: 1.35;
+  flex: 1;
+}
+
+.btn-modal-done {
+  background: #2e7d32;
+  color: #ffffff;
+  border: none;
+  border-radius: 8px;
+  padding: 0.6rem 1.25rem;
+  font-size: 0.88rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.btn-modal-done:hover {
+  background: #1b5e20;
+}
+
+@media (max-width: 600px) {
+  .location-modal-header {
+    padding: 1rem;
+  }
+  .location-modal-body {
+    padding: 1rem;
+  }
+  .location-modal-footer {
+    padding: 1rem;
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .btn-modal-done {
+    text-align: center;
+  }
+  .presets-grid {
+    grid-template-columns: 1fr;
+  }
+}

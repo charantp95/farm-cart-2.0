@@ -1,0 +1,89 @@
+/* ══════════════════════════════════════════════════
+   FARMER MARKETPLACE — Global Styles
+   
+   This file defines the colour palette, resets, and
+   base typography for the entire application.
+   
+   Every component uses the CSS custom properties
+   (variables) defined here, so changing a colour in
+   one place updates the whole app.
+   ══════════════════════════════════════════════════ */
+
+/* ── Colour Palette (CSS Custom Properties) ── */
+:root {
+  /* Greens — primary brand colours */
+  --color-primary: #2d6a4f;
+  --color-primary-dark: #1b4332;
+  --color-primary-light: #40916c;
+  --color-accent: #52b788;
+  --color-accent-light: #b7e4c7;
+
+  /* Backgrounds */
+  --color-bg: #fafdf7;
+  --color-bg-light: #f0fdf4;
+  --color-white: #ffffff;
+
+  /* Text */
+  --color-text: #1a1a2e;
+  --color-text-muted: #6b7280;
+
+  /* Borders */
+  --color-border: #e5e7eb;
+
+  /* Typography */
+  --font-sans: 'Segoe UI', system-ui, -apple-system, sans-serif;
+}
+
+/* ── Reset & Base ── */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--color-text);
+  background-color: var(--color-bg);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  line-height: 1.2;
+}
+
+img {
+  max-width: 100%;
+  height: auto;
+}
+
+a {
+  color: var(--color-primary);
+}
+
+/* ── Scrollbar (subtle green tint) ── */
+::-webkit-scrollbar {
+  width: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--color-bg);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--color-accent-light);
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--color-accent);
+}

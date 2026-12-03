@@ -178,6 +178,17 @@
   flex: 1;
 }
 
+.order-item-thumb {
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
 .order-item-emoji {
   font-size: 24px;
 }

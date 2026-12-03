@@ -10,6 +10,7 @@
 
 import { Link } from 'react-router-dom';
 import { useCart } from '../../context/CartContext';
+import CropMedia from '../../components/CropMedia';
 import './OrderConfirmation.css';
 
 function OrderConfirmation() {
@@ -81,7 +82,9 @@ function OrderConfirmation() {
             {lastOrder.items.map((item) => (
               <div key={item.id} className="order-item-row">
                 <div className="order-item-main">
-                  <span className="order-item-emoji">{item.emoji}</span>
+                  <div className="order-item-thumb">
+                    <CropMedia crop={item} emojiClassName="order-item-emoji" />
+                  </div>
                   <div>
                     <div className="order-item-title">{item.name}</div>
                     <div className="order-item-farmer">
@@ -121,7 +124,10 @@ function OrderConfirmation() {
 
         {/* Navigation CTAs */}
         <div className="confirmation-actions">
-          <Link to="/browse" className="btn-confirm-action btn-primary-action">
+          <Link to="/orders" className="btn-confirm-action btn-primary-action">
+            Track My Orders
+          </Link>
+          <Link to="/browse" className="btn-confirm-action btn-secondary-action">
             Browse More Crops
           </Link>
           <Link to="/" className="btn-confirm-action btn-secondary-action">

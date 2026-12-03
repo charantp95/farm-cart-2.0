@@ -15,6 +15,7 @@ import { useLocation } from '../context/LocationContext';
 import { useCrops } from '../context/CropContext';
 import { useCart } from '../context/CartContext';
 import { calculateDistanceKm, formatDistance } from '../utils/geoUtils';
+import CropMedia from '../components/CropMedia';
 import './Home.css';
 
 function Home() {
@@ -149,7 +150,9 @@ function Home() {
               return (
                 <div key={crop.id} className="fresh-card">
                   <div className="fresh-card-top">
-                    <span className="fresh-emoji">{crop.emoji}</span>
+                    <div className="fresh-media-box">
+                      <CropMedia crop={crop} emojiClassName="fresh-emoji" />
+                    </div>
                     {crop.distanceKm !== null ? (
                       <span className="fresh-dist-badge">
                         📍 {formatDistance(crop.distanceKm)}

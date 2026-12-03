@@ -12,6 +12,7 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useCart } from '../../context/CartContext';
+import CropMedia from '../../components/CropMedia';
 import './Cart.css';
 
 function Cart() {
@@ -46,14 +47,19 @@ function Cart() {
 
     setFormError('');
 
-    // Place demo order and clear cart
-    placeDemoOrder({
+    // Place demo order, deduct stock, and record in Farmer + Buyer orders
+    const result = placeDemoOrder({
       name: buyerName.trim(),
       phone: phone.trim(),
       address: address.trim(),
       paymentMethod:
         paymentMethod === 'cod' ? 'Cash on Delivery (Demo)' : 'Demo UPI / Online',
     });
+
+    if (result?.error) {
+      setFormError(result.error);
+      return;
+    }
 
     // Navigate to confirmation page
     navigate('/order-confirmation');
@@ -105,7 +111,7 @@ function Cart() {
               return (
                 <div key={item.id} className="cart-item-card">
                   <div className="cart-item-image">
-                    <span className="cart-item-emoji">{item.emoji}</span>
+                    <CropMedia crop={item} emojiClassName="cart-item-emoji" />
                   </div>
 
                   <div className="cart-item-info">

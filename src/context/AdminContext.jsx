@@ -9,6 +9,7 @@
 
 import { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { sampleUsers, sampleMarketPrices } from '../data/sampleData';
+import { isApiConfigured, marketplaceApi } from '../services/api';
 
 export const AdminContext = createContext();
 
@@ -91,6 +92,9 @@ export function AdminProvider({ children }) {
     };
 
     setMarketPrices((prev) => [newRecord, ...prev]);
+    if (isApiConfigured()) {
+      marketplaceApi.createMarketPrice(newRecord).catch(() => {});
+    }
     return newRecord;
   }, []);
 
@@ -112,6 +116,9 @@ export function AdminProvider({ children }) {
         return item;
       })
     );
+    if (isApiConfigured()) {
+      marketplaceApi.updateMarketPrice(id, updatedFields).catch(() => {});
+    }
   }, []);
 
   /**
@@ -119,6 +126,9 @@ export function AdminProvider({ children }) {
    */
   const deleteMarketPrice = useCallback((id) => {
     setMarketPrices((prev) => prev.filter((item) => item.id !== id));
+    if (isApiConfigured()) {
+      marketplaceApi.deleteMarketPrice(id).catch(() => {});
+    }
   }, []);
 
   /**

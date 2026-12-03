@@ -35,6 +35,7 @@ import Home from './pages/Home';
 import BrowseCrops from './pages/buyer/BrowseCrops';
 import NearbyDiscovery from './pages/buyer/NearbyDiscovery';
 import Cart from './pages/buyer/Cart';
+import MyOrders from './pages/buyer/MyOrders';
 import OrderConfirmation from './pages/buyer/OrderConfirmation';
 import FarmerDashboard from './pages/farmer/FarmerDashboard';
 import AdminDashboard from './pages/admin/AdminDashboard';
@@ -65,6 +66,7 @@ function App() {
                     <Route path="/browse" element={<BrowseCrops />} />
                     <Route path="/nearby" element={<NearbyDiscovery />} />
                     <Route path="/cart" element={<Cart />} />
+                    <Route path="/orders" element={<MyOrders />} />
                     <Route path="/order-confirmation" element={<OrderConfirmation />} />
                     <Route path="/login" element={<Login />} />
                     <Route path="/register" element={<Register />} />

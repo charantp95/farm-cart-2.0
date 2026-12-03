@@ -348,6 +348,17 @@
   border-bottom: 1px solid #e5ede7;
 }
 
+.nearby-media-box {
+  width: 60px;
+  height: 60px;
+  border-radius: 12px;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
 .nearby-emoji {
   font-size: 2.75rem;
 }

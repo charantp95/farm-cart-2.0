@@ -73,17 +73,25 @@ function Navbar() {
             Nearby Farmers 📍
           </Link>
 
-          {/* Cart is visible to Buyers & unauthenticated visitors */}
+          {/* Cart & Orders are visible to Buyers & unauthenticated visitors */}
           {(!currentUser || currentUser.role === 'Buyer') && (
-            <Link
-              to="/cart"
-              className={`nav-link nav-link-cart ${isActive('/cart') ? 'active' : ''}`}
-            >
-              <span>🛒 Cart</span>
-              {totalItemsCount > 0 && (
-                <span className="cart-badge">{totalItemsCount}</span>
-              )}
-            </Link>
+            <>
+              <Link
+                to="/orders"
+                className={`nav-link ${isActive('/orders') ? 'active' : ''}`}
+              >
+                My Orders
+              </Link>
+              <Link
+                to="/cart"
+                className={`nav-link nav-link-cart ${isActive('/cart') ? 'active' : ''}`}
+              >
+                <span>🛒 Cart</span>
+                {totalItemsCount > 0 && (
+                  <span className="cart-badge">{totalItemsCount}</span>
+                )}
+              </Link>
+            </>
           )}
 
           {/* Farmer Portal link — visible to Farmers and Admins */}

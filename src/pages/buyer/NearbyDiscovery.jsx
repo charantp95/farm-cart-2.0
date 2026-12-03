@@ -16,6 +16,7 @@ import { useCrops } from '../../context/CropContext';
 import { useCart } from '../../context/CartContext';
 import { sampleFarmers, categories } from '../../data/sampleData';
 import { calculateDistanceKm, formatDistance } from '../../utils/geoUtils';
+import CropMedia from '../../components/CropMedia';
 import './NearbyDiscovery.css';
 
 function NearbyDiscovery() {
@@ -347,7 +348,9 @@ function NearbyDiscovery() {
                   <div key={crop.id} className="nearby-crop-card">
                     {/* Card Top */}
                     <div className="nearby-card-top">
-                      <span className="nearby-emoji">{crop.emoji}</span>
+                      <div className="nearby-media-box">
+                        <CropMedia crop={crop} emojiClassName="nearby-emoji" />
+                      </div>
                       <div className="nearby-top-badges">
                         <span className="crop-cat-tag">{crop.category}</span>
                         {crop.distanceKm !== null ? (

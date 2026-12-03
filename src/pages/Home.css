@@ -380,6 +380,17 @@
   border-bottom: 1px solid #e5ede7;
 }
 
+.fresh-media-box {
+  width: 56px;
+  height: 56px;
+  border-radius: 12px;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
 .fresh-emoji {
   font-size: 40px;
 }

@@ -1,0 +1,234 @@
+.my-orders-page {
+  max-width: 1000px;
+  margin: 0 auto;
+  padding: 32px 24px 60px;
+}
+
+.my-orders-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 28px;
+}
+
+.orders-tag {
+  display: inline-block;
+  background: #e8f5e9;
+  color: #1b5e20;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 20px;
+  margin-bottom: 6px;
+  text-transform: uppercase;
+}
+
+.my-orders-header h1 {
+  margin: 0 0 6px 0;
+  font-size: 32px;
+  color: var(--color-primary-dark);
+}
+
+.my-orders-header p {
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+.btn-orders-browse {
+  text-decoration: none;
+  color: var(--color-primary);
+  font-weight: 600;
+  font-size: 14px;
+  padding: 10px 16px;
+  border: 1px solid #cce3d0;
+  border-radius: 8px;
+  background: #f4faf5;
+}
+
+.btn-orders-browse:hover {
+  background: #e5f4e8;
+}
+
+.orders-empty-card {
+  text-align: center;
+  background: var(--color-white);
+  border: 1px solid var(--color-border);
+  border-radius: 16px;
+  padding: 56px 24px;
+}
+
+.orders-empty-icon {
+  font-size: 48px;
+  display: block;
+  margin-bottom: 12px;
+}
+
+.orders-empty-card h2 {
+  margin: 0 0 8px 0;
+  color: var(--color-text);
+}
+
+.orders-empty-card p {
+  margin: 0 auto 20px;
+  max-width: 440px;
+  color: var(--color-text-muted);
+  font-size: 15px;
+}
+
+.btn-orders-primary {
+  display: inline-block;
+  text-decoration: none;
+  background: var(--color-primary);
+  color: var(--color-white);
+  padding: 12px 24px;
+  border-radius: 8px;
+  font-weight: 600;
+}
+
+.buyer-orders-list {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.buyer-order-card {
+  background: var(--color-white);
+  border: 1px solid var(--color-border);
+  border-radius: 14px;
+  overflow: hidden;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+}
+
+.buyer-order-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 14px 20px;
+  background: #f7faf8;
+  border-bottom: 1px solid #e7efe9;
+}
+
+.buyer-order-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.buyer-order-id {
+  font-size: 16px;
+  color: var(--color-primary-dark);
+}
+
+.buyer-order-date {
+  font-size: 12px;
+  color: var(--color-text-muted);
+}
+
+.buyer-status-badge,
+.mini-status-pill {
+  font-size: 12px;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 20px;
+}
+
+.status-confirmed {
+  background: #e0f2fe;
+  color: #0369a1;
+}
+
+.status-dispatched {
+  background: #fef3c7;
+  color: #b45309;
+}
+
+.status-delivered {
+  background: #dcfce7;
+  color: #15803d;
+}
+
+.status-cancelled {
+  background: #fee2e2;
+  color: #b91c1c;
+}
+
+.buyer-order-items {
+  padding: 8px 20px;
+}
+
+.buyer-order-item-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 0;
+  border-bottom: 1px solid #f0f4f1;
+  gap: 12px;
+}
+
+.buyer-order-item-row:last-child {
+  border-bottom: none;
+}
+
+.buyer-item-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.buyer-item-thumb {
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  background: #eaf5ed;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.buyer-item-emoji {
+  font-size: 24px;
+}
+
+.buyer-item-name {
+  font-weight: 600;
+  color: var(--color-text);
+  font-size: 15px;
+}
+
+.buyer-item-farmer {
+  font-size: 12px;
+  color: var(--color-text-muted);
+}
+
+.buyer-item-right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.buyer-item-subtotal {
+  font-size: 15px;
+  color: var(--color-primary-dark);
+}
+
+.buyer-order-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 20px;
+  background: #fcfdfc;
+  border-top: 1px solid #e7efe9;
+  font-size: 13px;
+  color: var(--color-text-muted);
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.buyer-order-total strong {
+  font-size: 16px;
+  color: var(--color-primary);
+}

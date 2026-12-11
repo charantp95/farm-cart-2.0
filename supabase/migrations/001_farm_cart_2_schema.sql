@@ -322,6 +322,30 @@ AS $$
   );
 $$;
 
+CREATE OR REPLACE FUNCTION public.is_order_buyer(target_order_id TEXT)
+RETURNS BOOLEAN
+LANGUAGE sql
+SECURITY DEFINER
+STABLE
+AS $$
+  SELECT EXISTS (
+    SELECT 1 FROM public.orders
+    WHERE id = target_order_id AND buyer_id = auth.uid()
+  );
+$$;
+
+CREATE OR REPLACE FUNCTION public.is_order_farmer(target_order_id TEXT)
+RETURNS BOOLEAN
+LANGUAGE sql
+SECURITY DEFINER
+STABLE
+AS $$
+  SELECT EXISTS (
+    SELECT 1 FROM public.order_items
+    WHERE order_id = target_order_id AND farmer_id = auth.uid()
+  );
+$$;
+
 -- ============================================================================
 --  Enable Row-Level Security (RLS) on All Tables
 -- ============================================================================
@@ -343,41 +367,55 @@ ALTER TABLE public.support_requests ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.website_settings ENABLE ROW LEVEL SECURITY;
 
 -- Users policies (never allow self-signup as admin)
+DROP POLICY IF EXISTS "Users read own profile or admin" ON public.users;
 CREATE POLICY "Users read own profile or admin" ON public.users
   FOR SELECT USING (id = auth.uid() OR public.is_admin());
 
+DROP POLICY IF EXISTS "Users insert own buyer or farmer account" ON public.users;
 CREATE POLICY "Users insert own buyer or farmer account" ON public.users
   FOR INSERT WITH CHECK (id = auth.uid() AND role IN ('buyer', 'farmer'));
 
+DROP POLICY IF EXISTS "Admin updates any user" ON public.users;
 CREATE POLICY "Admin updates any user" ON public.users
   FOR UPDATE USING (public.is_admin());
 
 -- Buyer profiles
+DROP POLICY IF EXISTS "Buyer manages own profile" ON public.buyer_profiles;
 CREATE POLICY "Buyer manages own profile" ON public.buyer_profiles
   FOR ALL USING (user_id = auth.uid() OR public.is_admin())
   WITH CHECK (user_id = auth.uid() OR public.is_admin());
 
 -- Farmer profiles
+DROP POLICY IF EXISTS "Public reads approved farmers; owner/admin reads own" ON public.farmer_profiles;
 CREATE POLICY "Public reads approved farmers; owner/admin reads own" ON public.farmer_profiles
   FOR SELECT USING (approval_status = 'approved' OR user_id = auth.uid() OR public.is_admin());
 
+DROP POLICY IF EXISTS "Farmer inserts own profile" ON public.farmer_profiles;
 CREATE POLICY "Farmer inserts own profile" ON public.farmer_profiles
   FOR INSERT WITH CHECK (user_id = auth.uid());
 
+DROP POLICY IF EXISTS "Farmer updates non-approval fields or admin updates all" ON public.farmer_profiles;
 CREATE POLICY "Farmer updates non-approval fields or admin updates all" ON public.farmer_profiles
   FOR UPDATE USING (user_id = auth.uid() OR public.is_admin());
 
 -- Categories & Delivery Locations & Website Settings (public read, admin write)
+DROP POLICY IF EXISTS "Public reads categories" ON public.categories;
 CREATE POLICY "Public reads categories" ON public.categories FOR SELECT USING (TRUE);
+DROP POLICY IF EXISTS "Admin manages categories" ON public.categories;
 CREATE POLICY "Admin manages categories" ON public.categories FOR ALL USING (public.is_admin());
 
+DROP POLICY IF EXISTS "Public reads delivery locations" ON public.delivery_locations;
 CREATE POLICY "Public reads delivery locations" ON public.delivery_locations FOR SELECT USING (TRUE);
+DROP POLICY IF EXISTS "Admin manages delivery locations" ON public.delivery_locations;
 CREATE POLICY "Admin manages delivery locations" ON public.delivery_locations FOR ALL USING (public.is_admin());
 
+DROP POLICY IF EXISTS "Public reads website settings" ON public.website_settings;
 CREATE POLICY "Public reads website settings" ON public.website_settings FOR SELECT USING (TRUE);
+DROP POLICY IF EXISTS "Admin manages website settings" ON public.website_settings;
 CREATE POLICY "Admin manages website settings" ON public.website_settings FOR ALL USING (public.is_admin());
 
 -- Products & Product Images
+DROP POLICY IF EXISTS "Public reads approved available products; farmer/admin reads own" ON public.products;
 CREATE POLICY "Public reads approved available products; farmer/admin reads own" ON public.products
   FOR SELECT USING (
     (approval_status = 'approved' AND is_available = TRUE)
@@ -385,96 +423,122 @@ CREATE POLICY "Public reads approved available products; farmer/admin reads own"
     OR public.is_admin()
   );
 
+DROP POLICY IF EXISTS "Approved farmer or admin inserts products" ON public.products;
 CREATE POLICY "Approved farmer or admin inserts products" ON public.products
   FOR INSERT WITH CHECK ((farmer_id = auth.uid() AND public.is_approved_farmer()) OR public.is_admin());
 
+DROP POLICY IF EXISTS "Farmer updates own product or admin updates any" ON public.products;
 CREATE POLICY "Farmer updates own product or admin updates any" ON public.products
   FOR UPDATE USING (farmer_id = auth.uid() OR public.is_admin());
 
+DROP POLICY IF EXISTS "Farmer deletes own product or admin deletes any" ON public.products;
 CREATE POLICY "Farmer deletes own product or admin deletes any" ON public.products
   FOR DELETE USING (farmer_id = auth.uid() OR public.is_admin());
 
+DROP POLICY IF EXISTS "Public reads product images" ON public.product_images;
 CREATE POLICY "Public reads product images" ON public.product_images FOR SELECT USING (TRUE);
+DROP POLICY IF EXISTS "Farmer or admin manages product images" ON public.product_images;
 CREATE POLICY "Farmer or admin manages product images" ON public.product_images
   FOR ALL USING (
     EXISTS (SELECT 1 FROM public.products p WHERE p.id = product_images.product_id AND (p.farmer_id = auth.uid() OR public.is_admin()))
   );
 
 -- Orders & Order Items
+DROP POLICY IF EXISTS "Buyer reads own orders; farmer reads orders with their items; admin reads all" ON public.orders;
 CREATE POLICY "Buyer reads own orders; farmer reads orders with their items; admin reads all" ON public.orders
   FOR SELECT USING (
     buyer_id = auth.uid()
     OR public.is_admin()
-    OR EXISTS (SELECT 1 FROM public.order_items oi WHERE oi.order_id = orders.id AND oi.farmer_id = auth.uid())
+    OR public.is_order_farmer(orders.id)
   );
 
+DROP POLICY IF EXISTS "Buyer creates own order" ON public.orders;
 CREATE POLICY "Buyer creates own order" ON public.orders
   FOR INSERT WITH CHECK (buyer_id = auth.uid());
 
+DROP POLICY IF EXISTS "Admin updates orders" ON public.orders;
 CREATE POLICY "Admin updates orders" ON public.orders
   FOR UPDATE USING (public.is_admin());
 
+DROP POLICY IF EXISTS "Read order items for buyer, owning farmer, or admin" ON public.order_items;
 CREATE POLICY "Read order items for buyer, owning farmer, or admin" ON public.order_items
   FOR SELECT USING (
     farmer_id = auth.uid()
     OR public.is_admin()
-    OR EXISTS (SELECT 1 FROM public.orders o WHERE o.id = order_items.order_id AND o.buyer_id = auth.uid())
+    OR public.is_order_buyer(order_items.order_id)
   );
 
+DROP POLICY IF EXISTS "Buyer inserts order items for own order" ON public.order_items;
 CREATE POLICY "Buyer inserts order items for own order" ON public.order_items
   FOR INSERT WITH CHECK (
-    EXISTS (SELECT 1 FROM public.orders o WHERE o.id = order_items.order_id AND o.buyer_id = auth.uid())
+    public.is_order_buyer(order_items.order_id)
   );
 
+DROP POLICY IF EXISTS "Farmer updates fulfillment of own order items or admin" ON public.order_items;
 CREATE POLICY "Farmer updates fulfillment of own order items or admin" ON public.order_items
   FOR UPDATE USING (farmer_id = auth.uid() OR public.is_admin());
 
 -- Payments & UPI Settings & Settlements
+DROP POLICY IF EXISTS "Buyer reads own payments or admin" ON public.payments;
 CREATE POLICY "Buyer reads own payments or admin" ON public.payments
   FOR SELECT USING (buyer_id = auth.uid() OR public.is_admin());
 
+DROP POLICY IF EXISTS "Buyer inserts own payment record" ON public.payments;
 CREATE POLICY "Buyer inserts own payment record" ON public.payments
   FOR INSERT WITH CHECK (buyer_id = auth.uid());
 
+DROP POLICY IF EXISTS "Admin updates payments" ON public.payments;
 CREATE POLICY "Admin updates payments" ON public.payments
   FOR UPDATE USING (public.is_admin());
 
+DROP POLICY IF EXISTS "Authenticated users read upi settings" ON public.upi_settings;
 CREATE POLICY "Authenticated users read upi settings" ON public.upi_settings
   FOR SELECT USING (TRUE);
 
+DROP POLICY IF EXISTS "Admin manages upi settings" ON public.upi_settings;
 CREATE POLICY "Admin manages upi settings" ON public.upi_settings
   FOR ALL USING (public.is_admin());
 
+DROP POLICY IF EXISTS "Farmer reads own settlements or admin" ON public.farmer_settlements;
 CREATE POLICY "Farmer reads own settlements or admin" ON public.farmer_settlements
   FOR SELECT USING (farmer_id = auth.uid() OR public.is_admin());
 
+DROP POLICY IF EXISTS "Admin manages settlements" ON public.farmer_settlements;
 CREATE POLICY "Admin manages settlements" ON public.farmer_settlements
   FOR ALL USING (public.is_admin());
 
 -- Milk Subscriptions
+DROP POLICY IF EXISTS "Buyer manages own milk subscriptions or admin" ON public.milk_subscriptions;
 CREATE POLICY "Buyer manages own milk subscriptions or admin" ON public.milk_subscriptions
   FOR ALL USING (buyer_id = auth.uid() OR public.is_admin())
   WITH CHECK (buyer_id = auth.uid() OR public.is_admin());
 
 -- Feedback & Support Requests
+DROP POLICY IF EXISTS "Public reads approved feedback; admin reads all" ON public.feedback;
 CREATE POLICY "Public reads approved feedback; admin reads all" ON public.feedback
   FOR SELECT USING (moderation_status = 'approved' OR public.is_admin());
 
+DROP POLICY IF EXISTS "Anyone can submit feedback" ON public.feedback;
 CREATE POLICY "Anyone can submit feedback" ON public.feedback
   FOR INSERT WITH CHECK (TRUE);
 
+DROP POLICY IF EXISTS "Admin moderates feedback" ON public.feedback;
 CREATE POLICY "Admin moderates feedback" ON public.feedback
   FOR UPDATE USING (public.is_admin());
 
+DROP POLICY IF EXISTS "Admin deletes feedback" ON public.feedback;
 CREATE POLICY "Admin deletes feedback" ON public.feedback
   FOR DELETE USING (public.is_admin());
 
+DROP POLICY IF EXISTS "Anyone can submit support request" ON public.support_requests;
 CREATE POLICY "Anyone can submit support request" ON public.support_requests
   FOR INSERT WITH CHECK (TRUE);
 
+DROP POLICY IF EXISTS "User reads own support requests or admin reads all" ON public.support_requests;
 CREATE POLICY "User reads own support requests or admin reads all" ON public.support_requests
   FOR SELECT USING (user_id = auth.uid() OR public.is_admin());
 
+DROP POLICY IF EXISTS "Admin updates support requests" ON public.support_requests;
 CREATE POLICY "Admin updates support requests" ON public.support_requests
   FOR UPDATE USING (public.is_admin());
 

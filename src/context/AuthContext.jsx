@@ -1,275 +1,307 @@
 /* eslint-disable react-refresh/only-export-components */
 /**
- * AuthContext — Authentication & Session State Management
+ * AuthContext — Production Supabase Authentication & Session State
  *
- * Designed to mirror standard production auth flows (e.g. Supabase Auth)
- * so it can be swapped out with a backend later without rewriting pages.
- *
- * Features:
- *  - Persistent session restoration via sessionStorage / localStorage
- *  - Role-based profiles (Buyer, Farmer, Admin)
- *  - Rejects public registration for Admin roles
- *  - Handles active/inactive account status checks
- *  - Never stores raw sensitive passwords in permanent storage
+ * Security & Session Rules:
+ *  - Uses Supabase Auth backed by sessionStorage (no "Remember Me" persistence)
+ *  - Never stores passwords or admin credentials in frontend code
+ *  - Public registration supports Buyer (immediate access) and Farmer (pending Super Admin approval)
+ *  - Public Admin registration is strictly disabled
  */
 
 import { createContext, useContext, useState, useEffect, useCallback } from 'react';
-import { sampleUsers } from '../data/sampleData';
+import { supabase, isSupabaseConfigured } from '../lib/supabaseClient';
 
 export const AuthContext = createContext();
 
-const SESSION_KEY = 'farmmarket_auth_session';
-const REGISTERED_USERS_KEY = 'farmmarket_registered_users';
-
-// Pre-seeded demo credentials for 1-click test evaluation
-export const DEMO_CREDENTIALS = [
-  {
-    role: 'Farmer',
-    email: 'farmer@farmmarket.in',
-    password: 'password123',
-    name: 'Ramesh Kumar',
-    location: 'Nashik, Maharashtra',
-    id: 'USR-F01',
-    description: 'Farmer demo account with existing crop listings',
-  },
-  {
-    role: 'Buyer',
-    email: 'buyer@farmmarket.in',
-    password: 'password123',
-    name: 'Priya Sharma',
-    location: 'Pune, Maharashtra',
-    id: 'USR-B05',
-    description: 'Buyer demo account for purchasing produce',
-  },
-  {
-    role: 'Admin',
-    email: 'admin@farmmarket.in',
-    password: 'password123',
-    name: 'Marketplace Admin',
-    location: 'Headquarters, India',
-    id: 'USR-ADM01',
-    description: 'Platform administrative operator account',
-  },
-];
+function normalizeRole(role) {
+  if (!role) return 'buyer';
+  return String(role).toLowerCase();
+}
 
 export function AuthProvider({ children }) {
-  // Registered users list in state (initial samples + new signups)
-  const [userDirectory, setUserDirectory] = useState(() => {
-    try {
-      const saved = localStorage.getItem(REGISTERED_USERS_KEY);
-      if (saved) return JSON.parse(saved);
-    } catch {
-      // Ignore
+  const [currentUser, setCurrentUser] = useState(null);
+  const [authLoading, setAuthLoading] = useState(() => Boolean(supabase));
+  const supabaseReady = isSupabaseConfigured();
+
+  const loadUserProfile = useCallback(async (authUser) => {
+    if (!authUser || !supabase) {
+      setCurrentUser(null);
+      return null;
     }
-    // Initialize directory with sample users and credentials
-    return sampleUsers.map((u) => {
-      const matchingCred = DEMO_CREDENTIALS.find((c) => c.id === u.id);
-      return {
-        ...u,
-        email: matchingCred ? matchingCred.email : `${u.name.toLowerCase().replace(/\s+/g, '.')}@farmmarket.in`,
-        // In this demo, sample users accept 'password123'
-        passwordHash: 'demo_password123_hash',
+
+    const { data: userRow, error } = await supabase
+      .from('users')
+      .select('*')
+      .eq('id', authUser.id)
+      .maybeSingle();
+
+    if (error || !userRow) {
+      const fallbackRole = normalizeRole(authUser.user_metadata?.role || 'buyer');
+      const basicProfile = {
+        id: authUser.id,
+        email: authUser.email,
+        name: authUser.user_metadata?.full_name || authUser.email?.split('@')[0] || 'User',
+        mobile: authUser.user_metadata?.mobile || '',
+        role: fallbackRole,
+        accountStatus: 'active',
+        approvalStatus: fallbackRole === 'farmer' ? 'pending' : 'approved',
       };
-    });
-  });
-
-  // Current logged in user profile (null if unauthenticated)
-  const [currentUser, setCurrentUser] = useState(() => {
-    try {
-      const session = sessionStorage.getItem(SESSION_KEY) || localStorage.getItem(SESSION_KEY);
-      if (session) {
-        const parsed = JSON.parse(session);
-        // Verify session hasn't expired (2 hours demo session)
-        if (parsed.expiresAt && Date.now() < parsed.expiresAt) {
-          return parsed.user;
-        }
-      }
-    } catch {
-      // Ignore
+      setCurrentUser(basicProfile);
+      return basicProfile;
     }
-    return null;
-  });
 
-  const [authLoading, setAuthLoading] = useState(false);
+    let buyerProfile = null;
+    let farmerProfile = null;
 
-  // Sync registered users list to localStorage
+    if (userRow.role === 'buyer') {
+      const { data } = await supabase
+        .from('buyer_profiles')
+        .select('*')
+        .eq('user_id', authUser.id)
+        .maybeSingle();
+      buyerProfile = data || null;
+    } else if (userRow.role === 'farmer') {
+      const { data } = await supabase
+        .from('farmer_profiles')
+        .select('*')
+        .eq('user_id', authUser.id)
+        .maybeSingle();
+      farmerProfile = data || null;
+    }
+
+    const fullUser = {
+      id: userRow.id,
+      email: userRow.email,
+      name: userRow.full_name,
+      mobile: userRow.mobile,
+      role: normalizeRole(userRow.role),
+      accountStatus: userRow.account_status,
+      approvalStatus: farmerProfile?.approval_status || (userRow.role === 'farmer' ? 'pending' : 'approved'),
+      buyerProfile,
+      farmerProfile,
+      location:
+        buyerProfile?.village_town ||
+        farmerProfile?.farm_location ||
+        'Hassan, Karnataka',
+    };
+
+    setCurrentUser(fullUser);
+    return fullUser;
+  }, []);
+
   useEffect(() => {
-    try {
-      localStorage.setItem(REGISTERED_USERS_KEY, JSON.stringify(userDirectory));
-    } catch {
-      // Ignore
-    }
-  }, [userDirectory]);
+    if (!supabase) return;
 
-  /**
-   * Log in user with email and password.
-   * Simulates backend verification, checks account status, and establishes session.
-   */
-  const login = useCallback(
-    async (email, password, rememberMe = true) => {
-      setAuthLoading(true);
+    let active = true;
 
-      // Simulate a realistic 300ms network request
-      await new Promise((resolve) => setTimeout(resolve, 300));
-
-      const cleanEmail = email.toLowerCase().trim();
-
-      // Check predefined demo credentials first
-      const demoAccount = DEMO_CREDENTIALS.find(
-        (c) => c.email.toLowerCase() === cleanEmail && c.password === password
-      );
-
-      // Or check user directory
-      let matchedUser = null;
-      if (demoAccount) {
-        matchedUser = {
-          id: demoAccount.id,
-          name: demoAccount.name,
-          email: demoAccount.email,
-          role: demoAccount.role,
-          location: demoAccount.location,
-          status: 'Active',
-        };
+    supabase.auth.getSession().then(async ({ data }) => {
+      if (!active) return;
+      if (data?.session?.user) {
+        await loadUserProfile(data.session.user);
       } else {
-        const found = userDirectory.find((u) => u.email.toLowerCase() === cleanEmail);
-        if (found && password === 'password123') {
-          matchedUser = found;
-        }
+        setCurrentUser(null);
       }
+      if (active) setAuthLoading(false);
+    });
 
-      setAuthLoading(false);
-
-      if (!matchedUser) {
-        throw new Error('Invalid email or password. You can use the one-click demo credentials below.');
+    const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (session?.user) {
+        loadUserProfile(session.user);
+      } else {
+        setCurrentUser(null);
       }
+    });
 
-      if (matchedUser.status === 'Inactive') {
-        throw new Error('This account has been deactivated by an administrator. Please contact support.');
-      }
+    return () => {
+      active = false;
+      listener?.subscription?.unsubscribe();
+    };
+  }, [loadUserProfile]);
 
-      // Establish session with 2 hours expiry
-      const sessionPayload = {
-        user: matchedUser,
-        token: 'demo_jwt_token_' + Date.now(),
-        expiresAt: Date.now() + 2 * 60 * 60 * 1000,
-      };
+  const login = useCallback(async (email, password) => {
+    if (!supabase) {
+      throw new Error(
+        'Supabase is not configured yet. Add VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY to your .env file.'
+      );
+    }
 
-      try {
-        if (rememberMe) {
-          localStorage.setItem(SESSION_KEY, JSON.stringify(sessionPayload));
-        } else {
-          sessionStorage.setItem(SESSION_KEY, JSON.stringify(sessionPayload));
-        }
-      } catch {
-        // Storage unavailable
-      }
-
-      setCurrentUser(matchedUser);
-      return matchedUser;
-    },
-    [userDirectory]
-  );
-
-  /**
-   * Register a new user as either 'Buyer' or 'Farmer'.
-   * Disallows public signup as 'Admin'.
-   */
-  const register = useCallback(
-    async (userData) => {
-      setAuthLoading(true);
-      await new Promise((resolve) => setTimeout(resolve, 350));
-
-      // Security check: Never permit public admin registration
-      if (userData.role === 'Admin') {
-        setAuthLoading(false);
-        throw new Error('Administrator accounts cannot be created via public registration.');
-      }
-
-      const cleanEmail = userData.email.toLowerCase().trim();
-
-      // Check if email already registered
-      const existing = userDirectory.find((u) => u.email.toLowerCase() === cleanEmail);
-      if (existing) {
-        setAuthLoading(false);
-        throw new Error('An account with this email address already exists. Please log in.');
-      }
-
-      const newId = (userData.role === 'Farmer' ? 'USR-F' : 'USR-B') + Math.floor(100 + Math.random() * 900);
-      const newUser = {
-        id: newId,
-        name: userData.name.trim(),
-        email: cleanEmail,
-        role: userData.role, // 'Buyer' or 'Farmer'
-        phone: userData.phone?.trim() || '',
-        location: userData.location?.trim() || (userData.city ? `${userData.city.trim()}, India` : 'India'),
-        farmDetails: userData.role === 'Farmer' ? {
-          farmName: userData.farmName?.trim() || `${userData.name.trim()}'s Farm`,
-          primaryCrops: userData.primaryCrops || '',
-        } : null,
-        deliveryAddress: userData.role === 'Buyer' ? userData.deliveryAddress?.trim() : '',
-        status: 'Active',
-        joinedDate: new Date().toISOString().split('T')[0],
-      };
-
-      // Update directory
-      setUserDirectory((prev) => [newUser, ...prev]);
-
-      // Automatically establish session for the newly registered user
-      const sessionPayload = {
-        user: newUser,
-        token: 'demo_jwt_token_' + Date.now(),
-        expiresAt: Date.now() + 2 * 60 * 60 * 1000,
-      };
-
-      try {
-        localStorage.setItem(SESSION_KEY, JSON.stringify(sessionPayload));
-      } catch {
-        // Ignore
-      }
-
-      setCurrentUser(newUser);
-      setAuthLoading(false);
-      return newUser;
-    },
-    [userDirectory]
-  );
-
-  /**
-   * Log out the current user and destroy the active session.
-   */
-  const logout = useCallback(() => {
+    setAuthLoading(true);
     try {
-      sessionStorage.removeItem(SESSION_KEY);
-      localStorage.removeItem(SESSION_KEY);
-    } catch {
-      // Ignore
+      const { data, error } = await supabase.auth.signInWithPassword({
+        email: email.trim().toLowerCase(),
+        password,
+      });
+
+      if (error) {
+        throw new Error(error.message);
+      }
+
+      const profile = await loadUserProfile(data.user);
+      if (profile?.accountStatus === 'suspended') {
+        await supabase.auth.signOut();
+        setCurrentUser(null);
+        throw new Error('This account has been suspended by the Super Admin.');
+      }
+
+      return profile;
+    } finally {
+      setAuthLoading(false);
+    }
+  }, [loadUserProfile]);
+
+  const register = useCallback(async (formData) => {
+    if (!supabase) {
+      throw new Error(
+        'Supabase is not configured yet. Add VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY to your .env file.'
+      );
+    }
+
+    const cleanRole = normalizeRole(formData.role);
+    if (cleanRole !== 'buyer' && cleanRole !== 'farmer') {
+      throw new Error('Public registration is only available for Buyer and Farmer accounts.');
+    }
+
+    setAuthLoading(true);
+    try {
+      const cleanEmail = formData.email.trim().toLowerCase();
+      const { data: authData, error: signUpError } = await supabase.auth.signUp({
+        email: cleanEmail,
+        password: formData.password,
+        options: {
+          data: {
+            full_name: formData.name.trim(),
+            mobile: formData.mobile.trim(),
+            role: cleanRole,
+          },
+        },
+      });
+
+      if (signUpError) {
+        throw new Error(signUpError.message);
+      }
+
+      const userId = authData.user?.id;
+      if (!userId) {
+        throw new Error('Account creation did not return a user ID.');
+      }
+
+      const { error: userInsertErr } = await supabase.from('users').insert({
+        id: userId,
+        full_name: formData.name.trim(),
+        email: cleanEmail,
+        mobile: formData.mobile.trim(),
+        role: cleanRole,
+        account_status: 'active',
+      });
+
+      if (userInsertErr) {
+        throw new Error(userInsertErr.message);
+      }
+
+      if (cleanRole === 'buyer') {
+        const { error: buyerErr } = await supabase.from('buyer_profiles').insert({
+          user_id: userId,
+          address: formData.address.trim(),
+          village_town: formData.villageTown.trim(),
+          district: formData.district.trim(),
+          state: formData.state.trim(),
+          pin_code: formData.pinCode.trim(),
+        });
+        if (buyerErr) throw new Error(buyerErr.message);
+      } else {
+        let farmPhotoUrl = '';
+        if (formData.farmPhotoFile) {
+          const ext = formData.farmPhotoFile.name.split('.').pop() || 'jpg';
+          const filePath = `${userId}/farm-${Date.now()}.${ext}`;
+          const { error: uploadErr } = await supabase.storage
+            .from('farm-photos')
+            .upload(filePath, formData.farmPhotoFile, { upsert: true });
+          if (!uploadErr) {
+            const { data: pub } = supabase.storage.from('farm-photos').getPublicUrl(filePath);
+            farmPhotoUrl = pub?.publicUrl || '';
+          }
+        }
+
+        const { error: farmerErr } = await supabase.from('farmer_profiles').insert({
+          user_id: userId,
+          farm_name: formData.farmName.trim(),
+          farm_location: formData.farmLocation.trim(),
+          village: formData.village.trim(),
+          district: formData.district.trim(),
+          state: formData.state.trim(),
+          pin_code: formData.pinCode.trim(),
+          product_categories: formData.productCategories || [],
+          farm_photo_url: farmPhotoUrl,
+          food_safety_info: formData.foodSafetyInfo?.trim() || '',
+          approval_status: 'pending',
+        });
+        if (farmerErr) throw new Error(farmerErr.message);
+      }
+
+      if (authData.session?.user) {
+        return await loadUserProfile(authData.session.user);
+      }
+
+      return {
+        id: userId,
+        email: cleanEmail,
+        name: formData.name.trim(),
+        role: cleanRole,
+        emailConfirmationRequired: true,
+      };
+    } finally {
+      setAuthLoading(false);
+    }
+  }, [loadUserProfile]);
+
+  const logout = useCallback(async () => {
+    if (supabase) {
+      await supabase.auth.signOut();
     }
     setCurrentUser(null);
   }, []);
 
-  /**
-   * Request password reset simulation.
-   */
   const requestPasswordReset = useCallback(async (email) => {
+    if (!supabase) {
+      throw new Error(
+        'Supabase is not configured yet. Add VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY to your .env file.'
+      );
+    }
+
     setAuthLoading(true);
-    await new Promise((resolve) => setTimeout(resolve, 400));
-    setAuthLoading(false);
-    return {
-      success: true,
-      message: `A simulated password reset link has been dispatched to ${email}.`,
-    };
+    try {
+      const { error } = await supabase.auth.resetPasswordForEmail(email.trim().toLowerCase(), {
+        redirectTo: `${window.location.origin}/login`,
+      });
+      if (error) throw new Error(error.message);
+      return { success: true };
+    } finally {
+      setAuthLoading(false);
+    }
   }, []);
+
+  const refreshProfile = useCallback(async () => {
+    if (!supabase) return null;
+    const { data } = await supabase.auth.getUser();
+    if (data?.user) {
+      return await loadUserProfile(data.user);
+    }
+    return null;
+  }, [loadUserProfile]);
 
   return (
     <AuthContext.Provider
       value={{
         currentUser,
-        isAuthenticated: !!currentUser,
+        isAuthenticated: Boolean(currentUser),
         authLoading,
+        supabaseReady,
         login,
         register,
         logout,
         requestPasswordReset,
+        refreshProfile,
       }}
     >
       {children}

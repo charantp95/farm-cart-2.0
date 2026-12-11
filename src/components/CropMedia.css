@@ -5,9 +5,18 @@
   display: block;
 }
 
-.crop-media-emoji {
-  display: inline-flex;
+.crop-media-placeholder {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
-  line-height: 1;
+  gap: 6px;
+  color: var(--color-text-muted);
+  background: rgba(168, 185, 156, 0.16);
+  font-size: 11.5px;
+  font-weight: 600;
+  text-align: center;
+  padding: 8px;
 }

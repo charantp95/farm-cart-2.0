@@ -53,10 +53,13 @@
 
 .orders-empty-card {
   text-align: center;
-  background: var(--color-white);
-  border: 1px solid var(--color-border);
-  border-radius: 16px;
+  background: var(--glass-bg-strong);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--glass-border-strong);
+  border-radius: var(--radius-lg);
   padding: 56px 24px;
+  box-shadow: var(--glass-shadow), var(--glass-inner-highlight);
 }
 
 .orders-empty-icon {
@@ -94,11 +97,13 @@
 }
 
 .buyer-order-card {
-  background: var(--color-white);
-  border: 1px solid var(--color-border);
-  border-radius: 14px;
+  background: var(--glass-bg-strong);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--glass-border-strong);
+  border-radius: var(--radius-lg);
   overflow: hidden;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+  box-shadow: var(--glass-shadow), var(--glass-inner-highlight);
 }
 
 .buyer-order-top {
@@ -152,6 +157,67 @@
 .status-cancelled {
   background: #fee2e2;
   color: #b91c1c;
+}
+
+.order-status-pills {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.order-timeline-strip {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 6px;
+  padding: 14px 20px;
+  background: rgba(220, 232, 213, 0.25);
+  border-bottom: 1px solid var(--color-border);
+  overflow-x: auto;
+}
+
+.timeline-step {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 4px;
+  opacity: 0.45;
+}
+
+.timeline-step.reached {
+  opacity: 1;
+}
+
+.timeline-dot {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--color-border);
+  color: var(--color-text);
+  font-size: 11px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.timeline-step.reached .timeline-dot {
+  background: var(--color-forest);
+  color: #ffffff;
+}
+
+.timeline-label {
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.order-cancelled-banner {
+  padding: 10px 20px;
+  background: #fee2e2;
+  color: #b91c1c;
+  font-size: 13px;
+  font-weight: 700;
 }
 
 .buyer-order-items {

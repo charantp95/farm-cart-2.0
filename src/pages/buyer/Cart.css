@@ -31,10 +31,12 @@
   padding: 80px 24px;
   max-width: 500px;
   margin: 40px auto;
-  background: var(--color-white);
-  border: 1px solid var(--color-border);
-  border-radius: 16px;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.04);
+  background: var(--glass-bg-strong);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--glass-border-strong);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--glass-shadow), var(--glass-inner-highlight);
 }
 
 .cart-empty-icon {
@@ -121,10 +123,18 @@
   display: flex;
   gap: 20px;
   padding: 20px;
-  background: var(--color-white);
-  border: 1px solid var(--color-border);
-  border-radius: 14px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+  background: var(--glass-bg);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--glass-shadow), var(--glass-inner-highlight);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.cart-item-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--glass-shadow-hover), var(--glass-inner-highlight);
 }
 
 .cart-item-image {
@@ -314,13 +324,15 @@
 
 /* ── Summary & Checkout Card ── */
 .order-summary-card {
-  background: var(--color-white);
-  border: 1px solid var(--color-border);
-  border-radius: 16px;
+  background: var(--glass-bg-strong);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--glass-border-strong);
+  border-radius: var(--radius-lg);
   padding: 24px;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.05);
+  box-shadow: var(--glass-shadow), var(--glass-inner-highlight);
   position: sticky;
-  top: 84px;
+  top: 92px;
 }
 
 .order-summary-card h2 {
@@ -351,6 +363,110 @@
   padding: 6px 10px;
   border-radius: 6px;
   margin: 0 0 12px 0;
+}
+
+.checkout-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.checkout-form h3 {
+  margin: 12px 0 4px 0;
+  font-size: 14.5px;
+  color: var(--color-forest);
+}
+
+.checkout-form input,
+.checkout-form select,
+.checkout-form textarea {
+  padding: 10px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  background: var(--glass-bg);
+  color: var(--color-text);
+  font-size: 13.5px;
+}
+
+.payment-methods-box {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.payment-radio {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  background: var(--glass-bg);
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.payment-radio.disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.upi-qr-checkout-box {
+  padding: 14px;
+  border-radius: 14px;
+  border: 1px solid rgba(224, 122, 22, 0.35);
+  background: rgba(224, 122, 22, 0.08);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  text-align: center;
+}
+
+.upi-holder-text {
+  margin: 0;
+  font-size: 13.5px;
+}
+
+.upi-qr-preview {
+  width: 170px;
+  height: 170px;
+  object-fit: contain;
+  border-radius: 12px;
+  background: #ffffff;
+  padding: 6px;
+}
+
+.upi-id-pill {
+  background: rgba(255, 255, 255, 0.85);
+  color: var(--color-forest);
+  padding: 4px 12px;
+  border-radius: var(--radius-pill);
+  font-size: 12.5px;
+  font-weight: 700;
+}
+
+.upi-qr-checkout-box input {
+  width: 100%;
+}
+
+.upi-verify-note {
+  font-size: 12px;
+  color: var(--color-text-muted);
+}
+
+.checkout-error-msg {
+  margin: 4px 0 0;
+  color: #dc2626;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.btn-place-link {
+  display: block;
+  text-align: center;
+  text-decoration: none;
 }
 
 .summary-divider {

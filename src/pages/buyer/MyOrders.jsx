@@ -1,6 +1,10 @@
+/**
+ * MyOrders — Buyer Order History & 9-Stage Order Tracking Timeline (Phase 11)
+ */
+
 import { Link } from 'react-router-dom';
 import { useCrops } from '../../context/CropContext';
-import CropMedia from '../../components/CropMedia';
+import { ORDER_STATUS_TIMELINE } from '../../data/hassanLocations';
 import './MyOrders.css';
 
 function MyOrders() {
@@ -10,22 +14,22 @@ function MyOrders() {
     <div className="my-orders-page">
       <div className="my-orders-header">
         <div>
-          <span className="orders-tag">📦 Order Tracking</span>
+          <span className="orders-tag">📦 9-Stage Order Tracking</span>
           <h1>My Orders</h1>
-          <p>Track orders placed from your cart and live status updates from farmers</p>
+          <p>View order progress, payment verification status, and delivery updates</p>
         </div>
         <Link to="/browse" className="btn-orders-browse">
-          Browse More Crops →
+          Shop All Products →
         </Link>
       </div>
 
       {buyerOrders.length === 0 ? (
         <div className="orders-empty-card">
           <span className="orders-empty-icon">📭</span>
-          <h2>No Orders Placed Yet</h2>
+          <h2>No Orders Found</h2>
           <p>
-            Once you add crops to your cart and place an order, it will appear here
-            and immediately deduct stock for farmers to fulfill.
+            Once you place an order through checkout, your complete tracking timeline and
+            payment status will appear here.
           </p>
           <Link to="/browse" className="btn-orders-primary">
             Start Shopping
@@ -33,67 +37,92 @@ function MyOrders() {
         </div>
       ) : (
         <div className="buyer-orders-list">
-          {buyerOrders.map((order) => (
-            <div key={order.orderId} className="buyer-order-card">
-              <div className="buyer-order-top">
-                <div className="buyer-order-meta">
-                  <strong className="buyer-order-id">{order.orderId}</strong>
-                  <span className="buyer-order-date">Placed on {order.date}</span>
+          {buyerOrders.map((order) => {
+            const currentIdx = ORDER_STATUS_TIMELINE.findIndex(
+              (s) => s.key === order.order_status
+            );
+            const isCancelled = order.order_status === 'cancelled';
+
+            return (
+              <div key={order.id} className="buyer-order-card">
+                <div className="buyer-order-top">
+                  <div className="buyer-order-meta">
+                    <strong className="buyer-order-id">{order.id}</strong>
+                    <span className="buyer-order-date">
+                      Placed on {new Date(order.created_at).toLocaleString('en-IN')}
+                    </span>
+                  </div>
+                  <div className="order-status-pills">
+                    <span className="buyer-status-badge status-confirmed">
+                      Order: {order.order_status?.replace(/_/g, ' ')}
+                    </span>
+                    <span className="buyer-status-badge status-dispatched">
+                      Payment: {order.payment_status?.replace(/_/g, ' ')}
+                    </span>
+                  </div>
                 </div>
-                <span
-                  className={`buyer-status-badge status-${(order.status || 'confirmed').toLowerCase()}`}
-                >
-                  {order.status || 'Confirmed'}
-                </span>
-              </div>
 
-              <div className="buyer-order-items">
-                {order.items.map((item) => {
-                  const childStatus = order.farmerOrders?.find(
-                    (fo) => fo.cropId === item.id
-                  )?.status;
-
-                  return (
-                    <div key={`${order.orderId}-${item.id}`} className="buyer-order-item-row">
-                      <div className="buyer-item-left">
-                        <div className="buyer-item-thumb">
-                          <CropMedia crop={item} emojiClassName="buyer-item-emoji" />
+                {/* 9-Stage Order Timeline */}
+                {isCancelled ? (
+                  <div className="order-cancelled-banner">
+                    ❌ This order was cancelled.
+                  </div>
+                ) : (
+                  <div className="order-timeline-strip">
+                    {ORDER_STATUS_TIMELINE.map((step, idx) => {
+                      const reached = currentIdx >= idx;
+                      return (
+                        <div
+                          key={step.key}
+                          className={`timeline-step ${reached ? 'reached' : ''}`}
+                        >
+                          <span className="timeline-dot">{reached ? '✓' : idx + 1}</span>
+                          <span className="timeline-label">{step.label}</span>
                         </div>
+                      );
+                    })}
+                  </div>
+                )}
+
+                <div className="buyer-order-items">
+                  {(order.order_items || []).map((item) => (
+                    <div key={item.id} className="buyer-order-item-row">
+                      <div className="buyer-item-left">
                         <div>
-                          <div className="buyer-item-name">{item.name}</div>
+                          <div className="buyer-item-name">{item.product_name}</div>
                           <div className="buyer-item-farmer">
-                            👨‍🌾 {item.farmer} · {item.quantity} {item.unit} × ₹{item.price}
+                            👨‍🌾 {item.farmer_name} · {item.quantity} {item.unit} × ₹
+                            {item.unit_price}
                           </div>
                         </div>
                       </div>
                       <div className="buyer-item-right">
-                        {childStatus && (
-                          <span
-                            className={`mini-status-pill status-${childStatus.toLowerCase()}`}
-                          >
-                            {childStatus}
-                          </span>
-                        )}
+                        <span className="mini-status-pill status-confirmed">
+                          {item.fulfillment_status?.replace(/_/g, ' ')}
+                        </span>
                         <strong className="buyer-item-subtotal">
-                          ₹{(item.price * item.quantity).toLocaleString('en-IN')}
+                          ₹{Number(item.total_price).toLocaleString('en-IN')}
                         </strong>
                       </div>
                     </div>
-                  );
-                })}
-              </div>
+                  ))}
+                </div>
 
-              <div className="buyer-order-footer">
-                <div className="buyer-delivery-summary">
-                  <span>📍 {order.buyer?.address}</span>
-                  <span> · {order.buyer?.paymentMethod}</span>
-                </div>
-                <div className="buyer-order-total">
-                  Total Paid: <strong>₹{order.total.toLocaleString('en-IN')}</strong>
+                <div className="buyer-order-footer">
+                  <div className="buyer-delivery-summary">
+                    <span>
+                      📍 {order.delivery_address}, {order.delivery_town}{' '}
+                      {order.delivery_pin_code}
+                    </span>
+                    <span> · Method: {order.payment_method?.toUpperCase()}</span>
+                  </div>
+                  <div className="buyer-order-total">
+                    Total: <strong>₹{Number(order.total_amount).toLocaleString('en-IN')}</strong>
+                  </div>
                 </div>
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       )}
     </div>

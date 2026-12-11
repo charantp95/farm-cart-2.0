@@ -1,0 +1,64 @@
+.spatial-bg {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 12% 14%, rgba(220, 232, 213, 0.72) 0%, transparent 45%),
+    radial-gradient(circle at 86% 18%, rgba(232, 223, 245, 0.52) 0%, transparent 42%),
+    radial-gradient(circle at 75% 84%, rgba(224, 122, 22, 0.08) 0%, transparent 45%),
+    linear-gradient(165deg, #FAF8F2 0%, #F4F5EC 52%, #FAF8F2 100%);
+}
+
+.spatial-orb {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(70px);
+  opacity: 0.65;
+  animation: ambientDrift 18s ease-in-out infinite;
+}
+
+.spatial-orb-green {
+  width: 480px;
+  height: 480px;
+  top: -120px;
+  left: -80px;
+  background: radial-gradient(circle, #DCE8D5 0%, rgba(220, 232, 213, 0) 70%);
+}
+
+.spatial-orb-lavender {
+  width: 420px;
+  height: 420px;
+  top: 60px;
+  right: -100px;
+  background: radial-gradient(circle, #E8DFF5 0%, rgba(232, 223, 245, 0) 70%);
+  animation-delay: -6s;
+}
+
+.spatial-orb-amber {
+  width: 340px;
+  height: 340px;
+  bottom: 8%;
+  right: 12%;
+  background: radial-gradient(circle, rgba(224, 122, 22, 0.16) 0%, rgba(224, 122, 22, 0) 72%);
+  animation-delay: -11s;
+}
+
+.spatial-orb-sage {
+  width: 400px;
+  height: 400px;
+  bottom: -100px;
+  left: 14%;
+  background: radial-gradient(circle, rgba(168, 185, 156, 0.35) 0%, rgba(168, 185, 156, 0) 72%);
+  animation-delay: -3s;
+}
+
+.spatial-grid-glow {
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(rgba(30, 70, 32, 0.04) 1px, transparent 1px);
+  background-size: 32px 32px;
+  mask-image: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.45) 0%, transparent 75%);
+  -webkit-mask-image: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.45) 0%, transparent 75%);
+}

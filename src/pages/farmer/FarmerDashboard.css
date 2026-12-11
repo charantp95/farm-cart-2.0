@@ -99,14 +99,16 @@
 }
 
 .metric-card {
-  background: var(--color-white);
-  border: 1px solid var(--color-border);
-  border-radius: 14px;
+  background: var(--glass-bg);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-lg);
   padding: 20px;
   display: flex;
   align-items: center;
   gap: 16px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.03);
+  box-shadow: var(--glass-shadow), var(--glass-inner-highlight);
 }
 
 .metric-icon-wrap {
@@ -143,33 +145,40 @@
 .dashboard-tabs {
   display: flex;
   gap: 8px;
-  border-bottom: 2px solid var(--color-border);
+  background: var(--glass-bg);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-pill);
+  padding: 6px;
   margin-bottom: 24px;
   overflow-x: auto;
+  box-shadow: 0 8px 24px rgba(30, 70, 32, 0.08);
 }
 
 .tab-btn {
   background: none;
   border: none;
-  padding: 12px 20px;
-  font-size: 15px;
+  padding: 10px 18px;
+  font-size: 14px;
   font-weight: 600;
   font-family: inherit;
   color: var(--color-text-muted);
   cursor: pointer;
-  border-bottom: 3px solid transparent;
-  margin-bottom: -2px;
+  border-radius: var(--radius-pill);
   transition: all 0.2s;
   white-space: nowrap;
 }
 
 .tab-btn:hover {
-  color: var(--color-primary);
+  color: var(--color-forest);
+  background: rgba(220, 232, 213, 0.5);
 }
 
 .tab-btn.active {
-  color: var(--color-primary);
-  border-bottom-color: var(--color-primary);
+  color: #ffffff;
+  background: var(--color-forest);
+  box-shadow: 0 4px 12px rgba(30, 70, 32, 0.22);
 }
 
 /* ── Listings Toolbar ── */
@@ -245,11 +254,13 @@
 
 /* ── Listings Table ── */
 .listings-table-container {
-  background: var(--color-white);
-  border: 1px solid var(--color-border);
-  border-radius: 14px;
+  background: var(--glass-bg-strong);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--glass-border-strong);
+  border-radius: var(--radius-lg);
   overflow-x: auto;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.03);
+  box-shadow: var(--glass-shadow), var(--glass-inner-highlight);
 }
 
 .listings-table {
@@ -467,11 +478,13 @@
 }
 
 .form-card {
-  background: var(--color-white);
-  border: 1px solid var(--color-border);
-  border-radius: 16px;
+  background: var(--glass-bg-strong);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--glass-border-strong);
+  border-radius: var(--radius-lg);
   padding: 32px;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.04);
+  box-shadow: var(--glass-shadow), var(--glass-inner-highlight);
 }
 
 .form-card-header {

@@ -1,832 +1,319 @@
 /**
- * AdminDashboard — Professional Marketplace Administration Interface
+ * AdminDashboard — Farm Cart Super Admin Portal (13 Modules)
  *
- * Responsibilities:
- *  1. Dashboard Summary: Total demo farmers, buyers, crop listings, and orders.
- *  2. User Management: View, search, role-filter, and activate/deactivate demo accounts.
- *  3. Listing Management: View, filter, and remove crop listings (syncs with Browse & Farmer views).
- *  4. Market Price References: View, add, edit, and delete mandi reference benchmarks with validation.
+ * Displays only live database records from Supabase (zero fake/demo entries).
  */
 
 import { useState } from 'react';
 import { useAdmin } from '../../context/AdminContext';
 import { useCrops } from '../../context/CropContext';
-import { categories, cropUnits } from '../../data/sampleData';
+import { ORDER_STATUS_TIMELINE } from '../../data/hassanLocations';
+import DashboardCard from '../../components/DashboardCard';
 import './AdminDashboard.css';
+
+const ADMIN_TABS = [
+  { id: 'buyers', label: '1. Buyers' },
+  { id: 'farmers', label: '2. Farmers' },
+  { id: 'products', label: '3. Products' },
+  { id: 'categories', label: '4. Categories' },
+  { id: 'orders', label: '5. Orders' },
+  { id: 'payments', label: '6. UPI Verification' },
+  { id: 'upi', label: '7. UPI Settings' },
+  { id: 'cod', label: '8. COD' },
+  { id: 'settlements', label: '9. Settlements' },
+  { id: 'locations', label: '10. Hassan Areas' },
+  { id: 'feedback', label: '11. Feedback' },
+  { id: 'support', label: '12. Support' },
+  { id: 'settings', label: '13. Settings' },
+];
 
 function AdminDashboard() {
   const {
-    users,
-    marketPrices,
-    toggleUserStatus,
-    addMarketPrice,
-    updateMarketPrice,
-    deleteMarketPrice,
-    resetAdminData,
+    buyers,
+    farmers,
+    categories,
+    allOrders,
+    payments,
+    settlements,
+    feedbackList,
+    supportRequests,
+    websiteSettings,
+    setUserAccountStatus,
+    setFarmerApproval,
+    verifyPayment,
+    markCodCollected,
+    updateOrderStatusAdmin,
+    saveUpiSettings,
+    recordSettlement,
+    addCategory,
+    toggleLocationActive,
+    moderateFeedback,
+    updateSupportStatus,
+    saveWebsiteSettings,
   } = useAdmin();
 
-  const { crops, orders, deleteCrop, resetToSampleData: resetCropsData } = useCrops();
+  const { crops, upiSettings, deliveryLocations, updateCrop, deleteCrop, refreshMarketplaceData } =
+    useCrops();
 
-  // Active dashboard section tab
-  const [activeTab, setActiveTab] = useState('overview'); // 'overview' | 'users' | 'listings' | 'prices'
+  const [activeTab, setActiveTab] = useState('farmers');
+  const [banner, setBanner] = useState('');
 
-  // ── Tab 1: User Management Filters ──
-  const [userSearch, setUserSearch] = useState('');
-  const [userRoleFilter, setUserRoleFilter] = useState('All');
-  const [userStatusFilter, setUserStatusFilter] = useState('All');
+  // UPI Settings Form
+  const [upiId, setUpiId] = useState(upiSettings?.upi_id || '');
+  const [upiHolder, setUpiHolder] = useState(upiSettings?.account_holder_name || '');
+  const [upiEnabled, setUpiEnabled] = useState(Boolean(upiSettings?.is_enabled));
+  const [upiQrFile, setUpiQrFile] = useState(null);
 
-  // ── Tab 2: Listing Management Filters ──
-  const [listingSearch, setListingSearch] = useState('');
-  const [listingCategory, setListingCategory] = useState('All');
+  // Category Form
+  const [newCategoryName, setNewCategoryName] = useState('');
 
-  // ── Tab 3: Market Prices Form & Edit State ──
-  const [showAddPriceForm, setShowAddPriceForm] = useState(false);
-  const [editingPriceId, setEditingPriceId] = useState(null);
+  // Settlement Form
+  const [settleFarmerId, setSettleFarmerId] = useState('');
+  const [settleOrderId, setSettleOrderId] = useState('');
+  const [settleAmount, setSettleAmount] = useState('');
+  const [settleFee, setSettleFee] = useState('0');
+  const [settleRef, setSettleRef] = useState('');
 
-  const [priceFormData, setPriceFormData] = useState({
-    cropName: '',
-    mandiName: '',
-    location: '',
-    minPrice: '',
-    modalPrice: '',
-    maxPrice: '',
-    unit: 'kg',
-    observationDate: new Date().toISOString().split('T')[0],
-    source: '',
-  });
+  // Website Settings Form
+  const [siteForm, setSiteForm] = useState(websiteSettings);
 
-  const [priceFormErrors, setPriceFormErrors] = useState({});
-  const [actionSuccessMsg, setActionSuccessMsg] = useState('');
+  // Metrics
+  const approvedFarmersCount = farmers.filter((f) => f.profile?.approval_status === 'approved').length;
+  const pendingFarmersCount = farmers.filter((f) => f.profile?.approval_status === 'pending').length;
+  const activeProductsCount = crops.filter((c) => c.isAvailable !== false).length;
+  const pendingOrdersCount = allOrders.filter(
+    (o) => o.order_status !== 'delivered' && o.order_status !== 'cancelled'
+  ).length;
+  const confirmedPaymentsCount = payments.filter(
+    (p) => p.status === 'verified' || p.status === 'cod_collected'
+  ).length;
+  const pendingVerifyCount = payments.filter((p) => p.status === 'verification_pending').length;
+  const codOrdersCount = allOrders.filter((o) => o.payment_method === 'cod').length;
+  const totalRevenue = allOrders
+    .filter((o) => o.payment_status === 'payment_verified' || o.payment_status === 'cod_collected')
+    .reduce((sum, o) => sum + Number(o.total_amount || 0), 0);
+  const settledAmount = settlements
+    .filter((s) => s.settlement_status === 'settled')
+    .reduce((sum, s) => sum + Number(s.settlement_amount || 0), 0);
 
-  // ── Summary Metrics ──
-  const totalFarmers = users.filter((u) => u.role === 'Farmer').length;
-  const totalBuyers = users.filter((u) => u.role === 'Buyer').length;
-  const totalListings = crops.length;
-  const totalOrders = orders.length;
-
-  // Show temporary banner helper
-  const showFeedback = (msg) => {
-    setActionSuccessMsg(msg);
-    setTimeout(() => {
-      setActionSuccessMsg('');
-    }, 3500);
+  const notify = (msg) => {
+    setBanner(msg);
+    setTimeout(() => setBanner(''), 4000);
   };
 
-  // ── User Management Filtered List ──
-  const displayedUsers = users.filter((user) => {
-    const q = userSearch.toLowerCase().trim();
-    const matchesSearch =
-      user.name.toLowerCase().includes(q) ||
-      user.id.toLowerCase().includes(q) ||
-      user.location.toLowerCase().includes(q);
-    const matchesRole = userRoleFilter === 'All' || user.role === userRoleFilter;
-    const matchesStatus =
-      userStatusFilter === 'All' || user.status === userStatusFilter;
-    return matchesSearch && matchesRole && matchesStatus;
-  });
-
-  // Handle user account status toggle with confirmation
-  const handleToggleUser = (user) => {
-    const action = user.status === 'Active' ? 'deactivate' : 'activate';
-    if (
-      window.confirm(
-        `Are you sure you want to ${action} the demo account for ${user.name} (${user.id})?`
-      )
-    ) {
-      toggleUserStatus(user.id);
-      showFeedback(`Account ${user.id} (${user.name}) has been ${action}d.`);
-    }
-  };
-
-  // ── Crop Listings Filtered List ──
-  const displayedListings = crops.filter((crop) => {
-    const q = listingSearch.toLowerCase().trim();
-    const matchesSearch =
-      crop.name.toLowerCase().includes(q) ||
-      crop.farmer.toLowerCase().includes(q) ||
-      crop.farmLocation.toLowerCase().includes(q);
-    const matchesCategory =
-      listingCategory === 'All' || crop.category === listingCategory;
-    return matchesSearch && matchesCategory;
-  });
-
-  // Handle removing a listing with confirmation
-  const handleRemoveListing = (crop) => {
-    if (
-      window.confirm(
-        `Remove listing "${crop.name}" by ${crop.farmer}? This will immediately remove it from both the Buyer marketplace and Farmer portal.`
-      )
-    ) {
-      deleteCrop(crop.id);
-      showFeedback(`Listing "${crop.name}" has been removed from the marketplace.`);
-    }
-  };
-
-  // ── Market Price Form Validation ──
-  const validatePriceForm = (data) => {
-    const errors = {};
-    if (!data.cropName.trim()) errors.cropName = 'Crop name is required.';
-    if (!data.mandiName.trim()) errors.mandiName = 'Mandi / Market name is required.';
-    if (!data.location.trim()) errors.location = 'Market location is required.';
-
-    const min = Number(data.minPrice);
-    const modal = Number(data.modalPrice);
-    const max = Number(data.maxPrice);
-
-    if (!data.minPrice || isNaN(min) || min <= 0) {
-      errors.minPrice = 'Min price must be > 0.';
-    }
-    if (!data.modalPrice || isNaN(modal) || modal <= 0) {
-      errors.modalPrice = 'Modal price must be > 0.';
-    }
-    if (!data.maxPrice || isNaN(max) || max <= 0) {
-      errors.maxPrice = 'Max price must be > 0.';
-    }
-
-    if (min > 0 && modal > 0 && modal < min) {
-      errors.modalPrice = 'Modal price cannot be lower than minimum price.';
-    }
-    if (modal > 0 && max > 0 && max < modal) {
-      errors.maxPrice = 'Maximum price cannot be lower than modal price.';
-    }
-
-    if (!data.observationDate) errors.observationDate = 'Observation date is required.';
-    if (!data.source.trim()) errors.source = 'Reference source/bulletin is required.';
-
-    setPriceFormErrors(errors);
-    return Object.keys(errors).length === 0;
-  };
-
-  const handlePriceFormSubmit = (e) => {
+  const handleSaveUpi = async (e) => {
     e.preventDefault();
-
-    if (!validatePriceForm(priceFormData)) {
-      return;
-    }
-
-    if (editingPriceId) {
-      // Update existing record
-      updateMarketPrice(editingPriceId, priceFormData);
-      showFeedback(`Updated mandi reference record for ${priceFormData.cropName}.`);
-      setEditingPriceId(null);
-    } else {
-      // Add new record
-      addMarketPrice(priceFormData);
-      showFeedback(`Added new mandi reference record for ${priceFormData.cropName}.`);
-    }
-
-    // Reset form
-    setPriceFormData({
-      cropName: '',
-      mandiName: '',
-      location: '',
-      minPrice: '',
-      modalPrice: '',
-      maxPrice: '',
-      unit: 'kg',
-      observationDate: new Date().toISOString().split('T')[0],
-      source: '',
+    await saveUpiSettings({
+      upiId,
+      accountHolderName: upiHolder,
+      isEnabled: upiEnabled,
+      qrFile: upiQrFile,
+      existingQrUrl: upiSettings?.qr_code_url || '',
     });
-    setPriceFormErrors({});
-    setShowAddPriceForm(false);
+    await refreshMarketplaceData();
+    notify('UPI Settings saved to database.');
   };
 
-  const handleStartEditPrice = (record) => {
-    setEditingPriceId(record.id);
-    setPriceFormData({
-      cropName: record.cropName,
-      mandiName: record.mandiName,
-      location: record.location,
-      minPrice: record.minPrice,
-      modalPrice: record.modalPrice,
-      maxPrice: record.maxPrice,
-      unit: record.unit,
-      observationDate: record.observationDate,
-      source: record.source,
+  const handleRecordSettlement = async (e) => {
+    e.preventDefault();
+    const farmer = farmers.find((f) => f.id === settleFarmerId);
+    if (!farmer || !settleOrderId || !settleAmount) return;
+    const net = Math.max(0, Number(settleAmount) - Number(settleFee || 0));
+    await recordSettlement({
+      farmerId: farmer.id,
+      farmerName: farmer.full_name,
+      orderId: settleOrderId,
+      productAmount: Number(settleAmount),
+      platformFee: Number(settleFee || 0),
+      settlementAmount: net,
+      status: 'settled',
+      transactionReference: settleRef,
     });
-    setPriceFormErrors({});
-    setShowAddPriceForm(true);
-  };
-
-  const handleDeletePrice = (record) => {
-    if (
-      window.confirm(
-        `Delete mandi price reference record for "${record.cropName}" at ${record.mandiName}?`
-      )
-    ) {
-      deleteMarketPrice(record.id);
-      showFeedback(`Deleted mandi reference record for ${record.cropName}.`);
-    }
-  };
-
-  // Full demo reset handler
-  const handleFullReset = () => {
-    if (
-      window.confirm(
-        'Reset all demo users, market reference prices, crop listings, and demo orders back to initial samples?'
-      )
-    ) {
-      resetAdminData();
-      resetCropsData();
-      showFeedback('All administrative and catalog demo datasets have been reset to defaults.');
-    }
+    setSettleOrderId('');
+    setSettleAmount('');
+    setSettleRef('');
+    notify('Farmer settlement recorded.');
   };
 
   return (
     <div className="admin-dashboard">
-      {/* ── Top Header ── */}
       <div className="admin-header">
         <div>
-          <span className="admin-badge">🔧 Platform Administration</span>
-          <h1>Admin Dashboard</h1>
-          <p>
-            Monitor marketplace operations, manage demo accounts, curate listings,
-            and maintain mandi price reference benchmarks.
-          </p>
-        </div>
-        <div className="header-actions">
-          <button className="btn-reset-demo" onClick={handleFullReset} title="Reset all demo data">
-            ↻ Reset Admin & Catalog Data
-          </button>
+          <span className="admin-badge">🛡️ Farm Cart Super Admin</span>
+          <h1>Super Admin Control Center</h1>
+          <p>Manage buyers, farmer approvals, products, UPI verification, settlements & Hassan areas</p>
         </div>
       </div>
 
-      {/* ── Global Feedback Notification ── */}
-      {actionSuccessMsg && (
-        <div className="admin-success-banner">
-          ✓ {actionSuccessMsg}
-        </div>
-      )}
+      {banner && <div className="admin-success-banner">✓ {banner}</div>}
 
-      {/* ── Summary Metric Cards ── */}
+      {/* Summary Cards */}
       <div className="admin-metrics-grid">
-        <div className="admin-metric-card" onClick={() => setActiveTab('users')}>
-          <div className="metric-icon-wrap farmers">👨‍🌾</div>
-          <div className="metric-content">
-            <span className="metric-label">Demo Farmers</span>
-            <span className="metric-value">{totalFarmers}</span>
-            <span className="metric-sub">Registered accounts</span>
-          </div>
-        </div>
-
-        <div className="admin-metric-card" onClick={() => setActiveTab('users')}>
-          <div className="metric-icon-wrap buyers">🛒</div>
-          <div className="metric-content">
-            <span className="metric-label">Demo Buyers</span>
-            <span className="metric-value">{totalBuyers}</span>
-            <span className="metric-sub">Registered buyers</span>
-          </div>
-        </div>
-
-        <div className="admin-metric-card" onClick={() => setActiveTab('listings')}>
-          <div className="metric-icon-wrap listings">🌾</div>
-          <div className="metric-content">
-            <span className="metric-label">Active Crop Listings</span>
-            <span className="metric-value">{totalListings}</span>
-            <span className="metric-sub">Marketplace listings</span>
-          </div>
-        </div>
-
-        <div className="admin-metric-card" onClick={() => setActiveTab('overview')}>
-          <div className="metric-icon-wrap orders">📦</div>
-          <div className="metric-content">
-            <span className="metric-label">Demo Orders</span>
-            <span className="metric-value">{totalOrders}</span>
-            <span className="metric-sub">Simulated orders</span>
-          </div>
-        </div>
+        <DashboardCard icon="🛒" label="Total Buyers" value={buyers.length} />
+        <DashboardCard
+          icon="👨‍🌾"
+          label="Farmers"
+          value={farmers.length}
+          subtext={`Approved: ${approvedFarmersCount} · Pending: ${pendingFarmersCount}`}
+        />
+        <DashboardCard
+          icon="🌾"
+          label="Products"
+          value={crops.length}
+          subtext={`Active: ${activeProductsCount}`}
+        />
+        <DashboardCard
+          icon="📦"
+          label="Orders"
+          value={allOrders.length}
+          subtext={`Pending: ${pendingOrdersCount} · COD: ${codOrdersCount}`}
+        />
+        <DashboardCard
+          icon="💳"
+          label="Payments"
+          value={confirmedPaymentsCount}
+          accent="amber"
+          subtext={`Pending Verify: ${pendingVerifyCount}`}
+        />
+        <DashboardCard
+          icon="💰"
+          label="Verified Revenue"
+          value={`₹${totalRevenue.toLocaleString('en-IN')}`}
+          subtext={`Settled: ₹${settledAmount.toLocaleString('en-IN')}`}
+        />
       </div>
 
-      {/* ── Navigation Tabs ── */}
+      {/* 13 Module Tabs */}
       <div className="admin-tabs">
-        <button
-          className={`admin-tab-btn ${activeTab === 'overview' ? 'active' : ''}`}
-          onClick={() => setActiveTab('overview')}
-        >
-          📊 Overview
-        </button>
-        <button
-          className={`admin-tab-btn ${activeTab === 'users' ? 'active' : ''}`}
-          onClick={() => setActiveTab('users')}
-        >
-          👥 User Management ({users.length})
-        </button>
-        <button
-          className={`admin-tab-btn ${activeTab === 'listings' ? 'active' : ''}`}
-          onClick={() => setActiveTab('listings')}
-        >
-          🌾 Crop Listings ({crops.length})
-        </button>
-        <button
-          className={`admin-tab-btn ${activeTab === 'prices' ? 'active' : ''}`}
-          onClick={() => setActiveTab('prices')}
-        >
-          📈 Market Price References ({marketPrices.length})
-        </button>
+        {ADMIN_TABS.map((t) => (
+          <button
+            key={t.id}
+            className={`admin-tab-btn ${activeTab === t.id ? 'active' : ''}`}
+            onClick={() => setActiveTab(t.id)}
+          >
+            {t.label}
+          </button>
+        ))}
       </div>
 
-      {/* ══════════════════════════════════════════════════════════
-          TAB 1: OVERVIEW
-          ══════════════════════════════════════════════════════════ */}
-      {activeTab === 'overview' && (
-        <div className="admin-tab-pane">
-          <div className="overview-grid">
-            {/* Quick Status Card */}
-            <div className="overview-card">
-              <h3>System & Data Status</h3>
-              <p className="overview-desc">
-                Current operational state of the farmer marketplace frontend.
-              </p>
-              <ul className="status-checklist">
-                <li>
-                  <span className="check-icon">✓</span>
-                  <div>
-                    <strong>Local Data Store:</strong> Synchronized with browser localStorage.
-                  </div>
-                </li>
-                <li>
-                  <span className="check-icon">✓</span>
-                  <div>
-                    <strong>Cross-Component Sync:</strong> Listing updates propagate to Buyer Browse and Farmer Portal.
-                  </div>
-                </li>
-                <li>
-                  <span className="check-icon">ℹ️</span>
-                  <div>
-                    <strong>Demo Simulation:</strong> No database or external authentication connected.
-                  </div>
-                </li>
-              </ul>
-            </div>
-
-            {/* Quick Actions Card */}
-            <div className="overview-card">
-              <h3>Quick Administrative Actions</h3>
-              <p className="overview-desc">Jump straight to key management modules.</p>
-              <div className="quick-actions-btns">
-                <button className="btn-quick-nav" onClick={() => setActiveTab('users')}>
-                  Manage Demo Users →
-                </button>
-                <button className="btn-quick-nav" onClick={() => setActiveTab('listings')}>
-                  Audit Crop Listings →
-                </button>
-                <button className="btn-quick-nav" onClick={() => setActiveTab('prices')}>
-                  Update Mandi Reference Prices →
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* ══════════════════════════════════════════════════════════
-          TAB 2: USER MANAGEMENT
-          ══════════════════════════════════════════════════════════ */}
-      {activeTab === 'users' && (
-        <div className="admin-tab-pane">
-          <div className="admin-notice-box">
-            📋 <strong>Demo User Directory:</strong> These accounts represent simulated farmer
-            and buyer profiles for college project demonstration. No real passwords or sensitive
-            credentials are stored.
-          </div>
-
-          <div className="admin-toolbar">
-            <div className="admin-search-box">
-              <span>🔍</span>
-              <input
-                type="text"
-                placeholder="Search by user name, ID, or location..."
-                value={userSearch}
-                onChange={(e) => setUserSearch(e.target.value)}
-              />
-              {userSearch && (
-                <button onClick={() => setUserSearch('')} className="clear-btn">✕</button>
-              )}
-            </div>
-
-            <div className="admin-filters-group">
-              <select
-                value={userRoleFilter}
-                onChange={(e) => setUserRoleFilter(e.target.value)}
-                className="admin-select"
-              >
-                <option value="All">All Roles</option>
-                <option value="Farmer">Farmers</option>
-                <option value="Buyer">Buyers</option>
-              </select>
-
-              <select
-                value={userStatusFilter}
-                onChange={(e) => setUserStatusFilter(e.target.value)}
-                className="admin-select"
-              >
-                <option value="All">All Statuses</option>
-                <option value="Active">Active</option>
-                <option value="Inactive">Inactive</option>
-              </select>
-            </div>
-          </div>
-
-          <div className="admin-table-container">
+      {/* 1. Buyers */}
+      {activeTab === 'buyers' && (
+        <div className="admin-table-container">
+          {buyers.length === 0 ? (
+            <div style={{ padding: '24px' }}>No registered buyers in database yet.</div>
+          ) : (
             <table className="admin-table">
               <thead>
                 <tr>
-                  <th>User ID</th>
                   <th>Name</th>
-                  <th>Role</th>
-                  <th>Location</th>
-                  <th>Joined Date</th>
+                  <th>Email / Mobile</th>
+                  <th>Hassan Address</th>
                   <th>Status</th>
-                  <th className="actions-col">Actions</th>
+                  <th>Actions</th>
                 </tr>
               </thead>
               <tbody>
-                {displayedUsers.map((user) => (
-                  <tr key={user.id}>
-                    <td>
-                      <code className="user-id-code">{user.id}</code>
-                    </td>
-                    <td>
-                      <strong className="user-name-text">{user.name}</strong>
-                    </td>
-                    <td>
-                      <span className={`role-pill ${user.role.toLowerCase()}`}>
-                        {user.role === 'Farmer' ? '👨‍🌾 Farmer' : '🛒 Buyer'}
-                      </span>
-                    </td>
-                    <td>{user.location}</td>
-                    <td>{user.joinedDate}</td>
-                    <td>
-                      <span className={`status-pill ${user.status.toLowerCase()}`}>
-                        {user.status === 'Active' ? '● Active' : '○ Inactive'}
-                      </span>
-                    </td>
+                {buyers.map((b) => (
+                  <tr key={b.id}>
+                    <td><strong>{b.full_name}</strong></td>
+                    <td>{b.email}<br /><small>{b.mobile}</small></td>
+                    <td>{b.profile ? `${b.profile.address}, ${b.profile.village_town} ${b.profile.pin_code}` : '—'}</td>
+                    <td>{b.account_status}</td>
                     <td>
                       <button
-                        className={`btn-user-toggle ${user.status === 'Active' ? 'deactivate' : 'activate'}`}
-                        onClick={() => handleToggleUser(user)}
+                        className="btn-action-edit"
+                        onClick={() =>
+                          setUserAccountStatus(b.id, b.account_status === 'active' ? 'suspended' : 'active')
+                        }
                       >
-                        {user.status === 'Active' ? 'Deactivate' : 'Activate'}
+                        {b.account_status === 'active' ? 'Suspend' : 'Activate'}
                       </button>
                     </td>
                   </tr>
                 ))}
               </tbody>
             </table>
-          </div>
-        </div>
-      )}
-
-      {/* ══════════════════════════════════════════════════════════
-          TAB 3: CROP LISTING MANAGEMENT
-          ══════════════════════════════════════════════════════════ */}
-      {activeTab === 'listings' && (
-        <div className="admin-tab-pane">
-          <div className="admin-notice-box">
-            🌾 <strong>Centralized Listing Curator:</strong> Removing a crop listing here
-            immediately updates both the Buyer browsing catalog and the Farmer Portal in real-time.
-          </div>
-
-          <div className="admin-toolbar">
-            <div className="admin-search-box">
-              <span>🔍</span>
-              <input
-                type="text"
-                placeholder="Search crops, farmers, or locations..."
-                value={listingSearch}
-                onChange={(e) => setListingSearch(e.target.value)}
-              />
-              {listingSearch && (
-                <button onClick={() => setListingSearch('')} className="clear-btn">✕</button>
-              )}
-            </div>
-
-            <div className="admin-filters-group">
-              <select
-                value={listingCategory}
-                onChange={(e) => setListingCategory(e.target.value)}
-                className="admin-select"
-              >
-                {categories.map((c) => (
-                  <option key={c} value={c}>{c === 'All' ? 'All Categories' : c}</option>
-                ))}
-              </select>
-            </div>
-          </div>
-
-          <div className="admin-table-container">
-            <table className="admin-table">
-              <thead>
-                <tr>
-                  <th>Crop</th>
-                  <th>Farmer</th>
-                  <th>Category</th>
-                  <th>Price / Unit</th>
-                  <th>Available Stock</th>
-                  <th>Location</th>
-                  <th>Listing Status</th>
-                  <th className="actions-col">Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {displayedListings.map((crop) => (
-                  <tr key={crop.id}>
-                    <td>
-                      <div className="crop-cell">
-                        <span className="cell-emoji">{crop.emoji}</span>
-                        <strong>{crop.name}</strong>
-                      </div>
-                    </td>
-                    <td>{crop.farmer}</td>
-                    <td>
-                      <span className="category-pill">{crop.category}</span>
-                    </td>
-                    <td>
-                      <strong className="price-text">₹{crop.price}</strong>
-                      <span className="unit-text">/{crop.unit}</span>
-                    </td>
-                    <td>
-                      <span className={crop.stock > 0 ? 'stock-in' : 'stock-out'}>
-                        {crop.stock > 0 ? `${crop.stock} ${crop.unit}` : 'Out of stock'}
-                      </span>
-                    </td>
-                    <td>{crop.farmLocation}</td>
-                    <td>
-                      <span className={`status-pill ${crop.stock > 0 ? 'active' : 'inactive'}`}>
-                        {crop.stock > 0 ? '● Active' : '○ Depleted'}
-                      </span>
-                    </td>
-                    <td>
-                      <button
-                        className="btn-danger-outline"
-                        onClick={() => handleRemoveListing(crop)}
-                        title="Remove listing from marketplace"
-                      >
-                        Remove Listing
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      )}
-
-      {/* ══════════════════════════════════════════════════════════
-          TAB 4: MARKET PRICE REFERENCES
-          ══════════════════════════════════════════════════════════ */}
-      {activeTab === 'prices' && (
-        <div className="admin-tab-pane">
-          {/* Explicit Mandi Verification Notice */}
-          <div className="mandi-disclaimer-box">
-            <span className="disclaimer-icon">⚠️</span>
-            <div>
-              <strong>Illustrative Reference Notice:</strong> Mandi benchmark prices
-              displayed below are sample educational reference points to help buyers and farmers
-              gauge general market conditions. They must be verified against official daily bulletins
-              (e.g., Agmarknet, State APMC portals) before making real transactions. They do not
-              represent guaranteed procurement prices or universal statutory minimums.
-            </div>
-          </div>
-
-          <div className="price-records-header">
-            <div>
-              <h2>Mandi Price Reference Benchmarks</h2>
-              <p>Maintain indicative wholesale market rates across key agricultural hubs</p>
-            </div>
-            <button
-              className="btn-toggle-form"
-              onClick={() => {
-                setShowAddPriceForm(!showAddPriceForm);
-                if (editingPriceId) {
-                  setEditingPriceId(null);
-                  setPriceFormData({
-                    cropName: '',
-                    mandiName: '',
-                    location: '',
-                    minPrice: '',
-                    modalPrice: '',
-                    maxPrice: '',
-                    unit: 'kg',
-                    observationDate: new Date().toISOString().split('T')[0],
-                    source: '',
-                  });
-                }
-              }}
-            >
-              {showAddPriceForm ? '✕ Close Form' : '+ Add Mandi Reference'}
-            </button>
-          </div>
-
-          {/* Add / Edit Form */}
-          {showAddPriceForm && (
-            <div className="price-form-card">
-              <h3>{editingPriceId ? 'Edit Mandi Reference Record' : 'Add New Mandi Price Reference'}</h3>
-              <form onSubmit={handlePriceFormSubmit} className="price-form">
-                <div className="form-grid-3">
-                  <div className="form-field">
-                    <label>Crop Name *</label>
-                    <input
-                      type="text"
-                      placeholder="e.g. Tomato, Basmati Rice"
-                      value={priceFormData.cropName}
-                      onChange={(e) => setPriceFormData({ ...priceFormData, cropName: e.target.value })}
-                      className={priceFormErrors.cropName ? 'input-error' : ''}
-                    />
-                    {priceFormErrors.cropName && (
-                      <span className="field-error">{priceFormErrors.cropName}</span>
-                    )}
-                  </div>
-
-                  <div className="form-field">
-                    <label>Market / Mandi Name *</label>
-                    <input
-                      type="text"
-                      placeholder="e.g. Lasalgaon APMC, Azadpur Mandi"
-                      value={priceFormData.mandiName}
-                      onChange={(e) => setPriceFormData({ ...priceFormData, mandiName: e.target.value })}
-                      className={priceFormErrors.mandiName ? 'input-error' : ''}
-                    />
-                    {priceFormErrors.mandiName && (
-                      <span className="field-error">{priceFormErrors.mandiName}</span>
-                    )}
-                  </div>
-
-                  <div className="form-field">
-                    <label>Location / State *</label>
-                    <input
-                      type="text"
-                      placeholder="e.g. Nashik, Maharashtra"
-                      value={priceFormData.location}
-                      onChange={(e) => setPriceFormData({ ...priceFormData, location: e.target.value })}
-                      className={priceFormErrors.location ? 'input-error' : ''}
-                    />
-                    {priceFormErrors.location && (
-                      <span className="field-error">{priceFormErrors.location}</span>
-                    )}
-                  </div>
-                </div>
-
-                <div className="form-grid-4">
-                  <div className="form-field">
-                    <label>Min Price (₹) *</label>
-                    <input
-                      type="number"
-                      step="any"
-                      min="1"
-                      placeholder="e.g. 25"
-                      value={priceFormData.minPrice}
-                      onChange={(e) => setPriceFormData({ ...priceFormData, minPrice: e.target.value })}
-                      className={priceFormErrors.minPrice ? 'input-error' : ''}
-                    />
-                    {priceFormErrors.minPrice && (
-                      <span className="field-error">{priceFormErrors.minPrice}</span>
-                    )}
-                  </div>
-
-                  <div className="form-field">
-                    <label>Modal Price (₹) *</label>
-                    <input
-                      type="number"
-                      step="any"
-                      min="1"
-                      placeholder="e.g. 35"
-                      value={priceFormData.modalPrice}
-                      onChange={(e) => setPriceFormData({ ...priceFormData, modalPrice: e.target.value })}
-                      className={priceFormErrors.modalPrice ? 'input-error' : ''}
-                    />
-                    {priceFormErrors.modalPrice && (
-                      <span className="field-error">{priceFormErrors.modalPrice}</span>
-                    )}
-                  </div>
-
-                  <div className="form-field">
-                    <label>Max Price (₹) *</label>
-                    <input
-                      type="number"
-                      step="any"
-                      min="1"
-                      placeholder="e.g. 45"
-                      value={priceFormData.maxPrice}
-                      onChange={(e) => setPriceFormData({ ...priceFormData, maxPrice: e.target.value })}
-                      className={priceFormErrors.maxPrice ? 'input-error' : ''}
-                    />
-                    {priceFormErrors.maxPrice && (
-                      <span className="field-error">{priceFormErrors.maxPrice}</span>
-                    )}
-                  </div>
-
-                  <div className="form-field">
-                    <label>Price Unit *</label>
-                    <select
-                      value={priceFormData.unit}
-                      onChange={(e) => setPriceFormData({ ...priceFormData, unit: e.target.value })}
-                    >
-                      {cropUnits.map((u) => (
-                        <option key={u} value={u}>{u}</option>
-                      ))}
-                    </select>
-                  </div>
-                </div>
-
-                <div className="form-grid-2">
-                  <div className="form-field">
-                    <label>Observation Date *</label>
-                    <input
-                      type="date"
-                      value={priceFormData.observationDate}
-                      onChange={(e) => setPriceFormData({ ...priceFormData, observationDate: e.target.value })}
-                      className={priceFormErrors.observationDate ? 'input-error' : ''}
-                    />
-                    {priceFormErrors.observationDate && (
-                      <span className="field-error">{priceFormErrors.observationDate}</span>
-                    )}
-                  </div>
-
-                  <div className="form-field">
-                    <label>Source / Bulletin Reference *</label>
-                    <input
-                      type="text"
-                      placeholder="e.g. Maharashtra APMC Daily Bulletin"
-                      value={priceFormData.source}
-                      onChange={(e) => setPriceFormData({ ...priceFormData, source: e.target.value })}
-                      className={priceFormErrors.source ? 'input-error' : ''}
-                    />
-                    {priceFormErrors.source && (
-                      <span className="field-error">{priceFormErrors.source}</span>
-                    )}
-                  </div>
-                </div>
-
-                <div className="form-actions-row">
-                  <button type="submit" className="btn-primary-action">
-                    {editingPriceId ? '✓ Save Changes' : '+ Save Reference Record'}
-                  </button>
-                  <button
-                    type="button"
-                    className="btn-secondary-action"
-                    onClick={() => {
-                      setShowAddPriceForm(false);
-                      setEditingPriceId(null);
-                    }}
-                  >
-                    Cancel
-                  </button>
-                </div>
-              </form>
-            </div>
           )}
+        </div>
+      )}
 
-          {/* Reference Prices Table */}
-          <div className="admin-table-container">
+      {/* 2. Farmers */}
+      {activeTab === 'farmers' && (
+        <div className="admin-table-container">
+          {farmers.length === 0 ? (
+            <div style={{ padding: '24px' }}>No farmer registrations in database yet.</div>
+          ) : (
             <table className="admin-table">
               <thead>
                 <tr>
-                  <th>Crop</th>
-                  <th>Mandi / Market</th>
+                  <th>Farmer / Farm</th>
                   <th>Location</th>
-                  <th>Min / Modal / Max (₹)</th>
-                  <th>Unit</th>
-                  <th>Observation Date</th>
-                  <th>Source</th>
-                  <th className="actions-col">Actions</th>
+                  <th>Categories</th>
+                  <th>Approval</th>
+                  <th>Actions</th>
                 </tr>
               </thead>
               <tbody>
-                {marketPrices.map((record) => (
-                  <tr key={record.id}>
+                {farmers.map((f) => (
+                  <tr key={f.id}>
                     <td>
-                      <strong>{record.cropName}</strong>
+                      <strong>{f.full_name}</strong>
+                      <div>{f.profile?.farm_name || '—'}</div>
+                      <small>{f.email} · {f.mobile}</small>
                     </td>
-                    <td>{record.mandiName}</td>
-                    <td>{record.location}</td>
+                    <td>{f.profile ? `${f.profile.village}, ${f.profile.district}` : '—'}</td>
+                    <td>{(f.profile?.product_categories || []).join(', ') || '—'}</td>
+                    <td><strong>{f.profile?.approval_status || 'pending'}</strong></td>
                     <td>
-                      <div className="price-triple">
-                        <span className="price-min" title="Minimum">₹{record.minPrice}</span>
-                        <span className="price-separator">-</span>
-                        <span className="price-modal" title="Modal (Standard)">₹{record.modalPrice}</span>
-                        <span className="price-separator">-</span>
-                        <span className="price-max" title="Maximum">₹{record.maxPrice}</span>
+                      <div className="row-actions">
+                        <button className="btn-action-save" onClick={() => setFarmerApproval(f.id, 'approved')}>
+                          Approve
+                        </button>
+                        <button className="btn-action-delete" onClick={() => setFarmerApproval(f.id, 'rejected')}>
+                          Reject
+                        </button>
+                        <button className="btn-action-edit" onClick={() => setFarmerApproval(f.id, 'suspended')}>
+                          Suspend
+                        </button>
                       </div>
                     </td>
-                    <td>/{record.unit}</td>
-                    <td>{record.observationDate}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </div>
+      )}
+
+      {/* 3. Products */}
+      {activeTab === 'products' && (
+        <div className="admin-table-container">
+          {crops.length === 0 ? (
+            <div style={{ padding: '24px' }}>No products in database yet.</div>
+          ) : (
+            <table className="admin-table">
+              <thead>
+                <tr>
+                  <th>Product</th>
+                  <th>Farmer</th>
+                  <th>Price / Stock</th>
+                  <th>Approval</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {crops.map((c) => (
+                  <tr key={c.id}>
+                    <td><strong>{c.name}</strong><br /><small>{c.category}</small></td>
+                    <td>{c.farmer}</td>
+                    <td>₹{c.price}/{c.unit} · {c.stock} {c.unit}</td>
+                    <td>{c.approvalStatus}</td>
                     <td>
-                      <span className="source-tag">{record.source}</span>
-                    </td>
-                    <td>
-                      <div className="row-actions-group">
-                        <button
-                          className="btn-action-edit"
-                          onClick={() => handleStartEditPrice(record)}
-                        >
-                          Edit
+                      <div className="row-actions">
+                        <button className="btn-action-save" onClick={() => updateCrop(c.id, { approvalStatus: 'approved' })}>
+                          Approve
                         </button>
-                        <button
-                          className="btn-action-delete"
-                          onClick={() => handleDeletePrice(record)}
-                        >
+                        <button className="btn-action-delete" onClick={() => deleteCrop(c.id)}>
                           Delete
                         </button>
                       </div>
@@ -835,7 +322,432 @@ function AdminDashboard() {
                 ))}
               </tbody>
             </table>
+          )}
+        </div>
+      )}
+
+      {/* 4. Categories */}
+      {activeTab === 'categories' && (
+        <div className="form-card">
+          <h3>Marketplace Categories</h3>
+          <div style={{ display: 'flex', gap: '8px', marginBottom: '16px' }}>
+            <input
+              type="text"
+              placeholder="New category name"
+              value={newCategoryName}
+              onChange={(e) => setNewCategoryName(e.target.value)}
+            />
+            <button
+              className="btn-action-save"
+              onClick={async () => {
+                await addCategory(newCategoryName);
+                setNewCategoryName('');
+                notify('Category added.');
+              }}
+            >
+              Add Category
+            </button>
           </div>
+          <ul>
+            {categories.map((cat) => (
+              <li key={cat.id}>
+                <strong>{cat.name}</strong> ({cat.is_active ? 'Active' : 'Hidden'})
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {/* 5. Orders */}
+      {activeTab === 'orders' && (
+        <div className="admin-table-container">
+          {allOrders.length === 0 ? (
+            <div style={{ padding: '24px' }}>No orders placed yet.</div>
+          ) : (
+            <table className="admin-table">
+              <thead>
+                <tr>
+                  <th>Order ID</th>
+                  <th>Buyer</th>
+                  <th>Total</th>
+                  <th>Payment</th>
+                  <th>Order Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                {allOrders.map((o) => (
+                  <tr key={o.id}>
+                    <td><strong>{o.id}</strong></td>
+                    <td>{o.buyer_name} ({o.delivery_town})</td>
+                    <td>₹{Number(o.total_amount).toLocaleString('en-IN')}</td>
+                    <td>{o.payment_method?.toUpperCase()} · {o.payment_status}</td>
+                    <td>
+                      <select
+                        value={o.order_status}
+                        onChange={(e) => updateOrderStatusAdmin(o.id, e.target.value)}
+                      >
+                        {ORDER_STATUS_TIMELINE.map((st) => (
+                          <option key={st.key} value={st.key}>{st.label}</option>
+                        ))}
+                        <option value="cancelled">Cancelled</option>
+                      </select>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </div>
+      )}
+
+      {/* 6. Payment Verification (UPI UTR) */}
+      {activeTab === 'payments' && (
+        <div className="admin-table-container">
+          {payments.filter((p) => p.method === 'upi').length === 0 ? (
+            <div style={{ padding: '24px' }}>No UPI UTR submissions to verify yet.</div>
+          ) : (
+            <table className="admin-table">
+              <thead>
+                <tr>
+                  <th>Order ID</th>
+                  <th>Amount</th>
+                  <th>UTR Reference</th>
+                  <th>Status</th>
+                  <th>Verify</th>
+                </tr>
+              </thead>
+              <tbody>
+                {payments
+                  .filter((p) => p.method === 'upi')
+                  .map((p) => (
+                    <tr key={p.id}>
+                      <td><strong>{p.order_id}</strong></td>
+                      <td>₹{Number(p.amount).toLocaleString('en-IN')}</td>
+                      <td><code>{p.utr_number || '—'}</code></td>
+                      <td>{p.status}</td>
+                      <td>
+                        <div className="row-actions">
+                          <button
+                            className="btn-action-save"
+                            onClick={() => verifyPayment(p.id, p.order_id, 'verified', 'UTR verified')}
+                          >
+                            Approve Payment
+                          </button>
+                          <button
+                            className="btn-action-delete"
+                            onClick={() => verifyPayment(p.id, p.order_id, 'rejected', 'UTR mismatch')}
+                          >
+                            Reject
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+              </tbody>
+            </table>
+          )}
+        </div>
+      )}
+
+      {/* 7. UPI Configuration */}
+      {activeTab === 'upi' && (
+        <div className="form-card">
+          <h3>Admin → Payment Settings → UPI Configuration</h3>
+          <form onSubmit={handleSaveUpi} className="add-crop-form">
+            <div className="form-field">
+              <label>UPI ID</label>
+              <input
+                type="text"
+                value={upiId}
+                onChange={(e) => setUpiId(e.target.value)}
+                placeholder="e.g. farmcart@upi"
+              />
+            </div>
+            <div className="form-field">
+              <label>Account Holder Name</label>
+              <input
+                type="text"
+                value={upiHolder}
+                onChange={(e) => setUpiHolder(e.target.value)}
+                placeholder="Account holder name"
+              />
+            </div>
+            <div className="form-field">
+              <label>Upload UPI QR Code Image</label>
+              <input
+                type="file"
+                accept="image/*"
+                onChange={(e) => setUpiQrFile(e.target.files?.[0] || null)}
+              />
+            </div>
+            <label style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <input
+                type="checkbox"
+                checked={upiEnabled}
+                onChange={(e) => setUpiEnabled(e.target.checked)}
+              />
+              Enable UPI Checkout (requires QR Code + UPI ID)
+            </label>
+            <button type="submit" className="btn-submit-crop">
+              Save UPI Settings
+            </button>
+          </form>
+        </div>
+      )}
+
+      {/* 8. COD Management */}
+      {activeTab === 'cod' && (
+        <div className="admin-table-container">
+          {payments.filter((p) => p.method === 'cod').length === 0 ? (
+            <div style={{ padding: '24px' }}>No COD orders recorded yet.</div>
+          ) : (
+            <table className="admin-table">
+              <thead>
+                <tr>
+                  <th>Order ID</th>
+                  <th>Amount</th>
+                  <th>Collection Status</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                {payments
+                  .filter((p) => p.method === 'cod')
+                  .map((p) => (
+                    <tr key={p.id}>
+                      <td><strong>{p.order_id}</strong></td>
+                      <td>₹{Number(p.amount).toLocaleString('en-IN')}</td>
+                      <td>{p.status}</td>
+                      <td>
+                        {p.status !== 'cod_collected' && (
+                          <button
+                            className="btn-action-save"
+                            onClick={() => markCodCollected(p.id, p.order_id)}
+                          >
+                            Mark COD Collected
+                          </button>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+              </tbody>
+            </table>
+          )}
+        </div>
+      )}
+
+      {/* 9. Farmer Settlements */}
+      {activeTab === 'settlements' && (
+        <div className="form-card">
+          <h3>Record Farmer Settlement</h3>
+          <form onSubmit={handleRecordSettlement} className="add-crop-form" style={{ marginBottom: '20px' }}>
+            <div className="form-row">
+              <select value={settleFarmerId} onChange={(e) => setSettleFarmerId(e.target.value)} required>
+                <option value="">Select Farmer...</option>
+                {farmers.map((f) => (
+                  <option key={f.id} value={f.id}>{f.full_name}</option>
+                ))}
+              </select>
+              <input
+                type="text"
+                placeholder="Order ID (e.g. FC-123456)"
+                value={settleOrderId}
+                onChange={(e) => setSettleOrderId(e.target.value)}
+                required
+              />
+            </div>
+            <div className="form-row">
+              <input
+                type="number"
+                placeholder="Product Amount (₹)"
+                value={settleAmount}
+                onChange={(e) => setSettleAmount(e.target.value)}
+                required
+              />
+              <input
+                type="number"
+                placeholder="Fees / Deductions (₹)"
+                value={settleFee}
+                onChange={(e) => setSettleFee(e.target.value)}
+              />
+              <input
+                type="text"
+                placeholder="Bank / UPI Transaction Reference"
+                value={settleRef}
+                onChange={(e) => setSettleRef(e.target.value)}
+              />
+            </div>
+            <button type="submit" className="btn-submit-crop">Record Settlement</button>
+          </form>
+
+          {settlements.length > 0 && (
+            <table className="admin-table">
+              <thead>
+                <tr>
+                  <th>Farmer</th>
+                  <th>Order ID</th>
+                  <th>Net Settlement</th>
+                  <th>Status</th>
+                  <th>Reference</th>
+                </tr>
+              </thead>
+              <tbody>
+                {settlements.map((s) => (
+                  <tr key={s.id}>
+                    <td>{s.farmer_name}</td>
+                    <td>{s.order_id}</td>
+                    <td>₹{Number(s.settlement_amount).toLocaleString('en-IN')}</td>
+                    <td>{s.settlement_status}</td>
+                    <td>{s.transaction_reference || '—'}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </div>
+      )}
+
+      {/* 10. Delivery Locations */}
+      {activeTab === 'locations' && (
+        <div className="admin-table-container">
+          <table className="admin-table">
+            <thead>
+              <tr>
+                <th>Town (Hassan District)</th>
+                <th>PIN Codes</th>
+                <th>Delivery Fee</th>
+                <th>Status</th>
+                <th>Toggle</th>
+              </tr>
+            </thead>
+            <tbody>
+              {deliveryLocations.map((loc) => (
+                <tr key={loc.id}>
+                  <td><strong>{loc.town_name}</strong></td>
+                  <td>{(loc.pin_codes || []).join(', ')}</td>
+                  <td>₹{loc.delivery_fee} (Free ≥ ₹{loc.free_delivery_above})</td>
+                  <td>{loc.is_active ? 'Active' : 'Disabled'}</td>
+                  <td>
+                    <button
+                      className="btn-action-edit"
+                      onClick={() => toggleLocationActive(loc.id, !loc.is_active)}
+                    >
+                      {loc.is_active ? 'Disable' : 'Enable'}
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {/* 11. Customer Feedback Moderation */}
+      {activeTab === 'feedback' && (
+        <div className="admin-table-container">
+          {feedbackList.length === 0 ? (
+            <div style={{ padding: '24px' }}>No customer feedback submitted yet.</div>
+          ) : (
+            <table className="admin-table">
+              <thead>
+                <tr>
+                  <th>Customer</th>
+                  <th>Rating & Feedback</th>
+                  <th>Status</th>
+                  <th>Moderation</th>
+                </tr>
+              </thead>
+              <tbody>
+                {feedbackList.map((fb) => (
+                  <tr key={fb.id}>
+                    <td><strong>{fb.customer_name}</strong></td>
+                    <td>{'★'.repeat(fb.rating)} — {fb.feedback_text}</td>
+                    <td>{fb.moderation_status}</td>
+                    <td>
+                      <div className="row-actions">
+                        <button className="btn-action-save" onClick={() => moderateFeedback(fb.id, 'approved')}>
+                          Approve
+                        </button>
+                        <button className="btn-action-delete" onClick={() => moderateFeedback(fb.id, 'hidden')}>
+                          Hide
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </div>
+      )}
+
+      {/* 12. Support Requests */}
+      {activeTab === 'support' && (
+        <div className="admin-table-container">
+          {supportRequests.length === 0 ? (
+            <div style={{ padding: '24px' }}>No support requests submitted yet.</div>
+          ) : (
+            <table className="admin-table">
+              <thead>
+                <tr>
+                  <th>Sender</th>
+                  <th>Category & Message</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                {supportRequests.map((sr) => (
+                  <tr key={sr.id}>
+                    <td><strong>{sr.name}</strong><br /><small>{sr.email}</small></td>
+                    <td><strong>{sr.issue_category}</strong>: {sr.message}</td>
+                    <td>
+                      <select
+                        value={sr.status}
+                        onChange={(e) => updateSupportStatus(sr.id, e.target.value)}
+                      >
+                        <option value="open">Open</option>
+                        <option value="in_progress">In Progress</option>
+                        <option value="resolved">Resolved</option>
+                      </select>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </div>
+      )}
+
+      {/* 13. Website Settings */}
+      {activeTab === 'settings' && (
+        <div className="form-card">
+          <h3>Website Settings</h3>
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault();
+              await saveWebsiteSettings(siteForm);
+              notify('Website settings saved.');
+            }}
+            className="add-crop-form"
+          >
+            <div className="form-field">
+              <label>Support Email</label>
+              <input
+                type="email"
+                value={siteForm.support_email || ''}
+                onChange={(e) => setSiteForm({ ...siteForm, support_email: e.target.value })}
+              />
+            </div>
+            <div className="form-field">
+              <label>Service Region</label>
+              <input
+                type="text"
+                value={siteForm.service_region || ''}
+                onChange={(e) => setSiteForm({ ...siteForm, service_region: e.target.value })}
+              />
+            </div>
+            <button type="submit" className="btn-submit-crop">Save Settings</button>
+          </form>
         </div>
       )}
     </div>

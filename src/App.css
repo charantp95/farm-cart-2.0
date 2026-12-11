@@ -1,43 +1,55 @@
 /* ══════════════════════════════════════════════════
-   App-Level Layout Styles
-   
-   Controls the overall page structure:
-   Navbar at top, main content in the middle (grows
-   to fill space), footer at bottom.
+   App-Level Spatial Layout Styles
    ══════════════════════════════════════════════════ */
 
-/* ── App Layout (sticky footer pattern) ── */
 .app {
   min-height: 100vh;
   display: flex;
   flex-direction: column;
+  position: relative;
+  z-index: 1;
 }
 
 .main-content {
   flex: 1;
+  padding-top: 12px;
+  animation: fadeUpSpatial 0.35s ease-out;
 }
 
-/* ── Footer ── */
+/* ── Glassmorphic Spatial Footer ── */
 .footer {
-  background-color: var(--color-primary-dark);
-  color: rgba(255, 255, 255, 0.7);
+  margin: 32px auto 20px;
+  width: calc(100% - 32px);
+  max-width: 1240px;
+  background: var(--glass-bg);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-shadow), var(--glass-inner-highlight);
+  border-radius: var(--radius-pill);
+  color: var(--color-text-muted);
   text-align: center;
-  padding: 24px;
-  font-size: 14px;
+  padding: 16px 24px;
+  font-size: 13.5px;
+  font-weight: 500;
 }
 
 .footer p {
   margin: 0;
 }
 
-/* ── "Coming Soon" Placeholder Pages ──
-   Shown for Farmer Dashboard and Admin until
-   those sections are built in later stages.       */
+/* ── 404 / Fallback Page ── */
 .coming-soon {
   text-align: center;
-  padding: 80px 24px;
-  max-width: 480px;
-  margin: 0 auto;
+  padding: 64px 32px;
+  max-width: 520px;
+  margin: 48px auto;
+  background: var(--glass-bg-strong);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--glass-shadow), var(--glass-inner-highlight);
 }
 
 .coming-soon-emoji {
@@ -49,7 +61,7 @@
 .coming-soon h2 {
   font-size: 28px;
   font-weight: 700;
-  color: var(--color-text);
+  color: var(--color-forest);
   margin: 0 0 12px 0;
 }
 
@@ -60,24 +72,20 @@
   margin: 0 0 8px 0;
 }
 
-.coming-soon-hint {
-  font-size: 14px;
-  color: #9ca3af;
-  font-style: italic;
-}
-
 .btn-home-link {
   display: inline-block;
-  margin-top: 16px;
-  padding: 10px 24px;
-  background-color: var(--color-primary);
+  margin-top: 20px;
+  padding: 12px 28px;
+  background-color: var(--color-forest);
   color: var(--color-white);
-  border-radius: 8px;
+  border-radius: var(--radius-pill);
   text-decoration: none;
   font-weight: 600;
-  transition: background-color 0.2s ease;
+  box-shadow: 0 8px 20px rgba(30, 70, 32, 0.22);
+  transition: transform 0.2s ease, background-color 0.2s ease;
 }
 
 .btn-home-link:hover {
-  background-color: var(--color-primary-dark);
+  background-color: var(--color-forest-deep);
+  transform: translateY(-2px);
 }

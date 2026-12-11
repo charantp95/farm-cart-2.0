@@ -1,0 +1,68 @@
+.farmcart-logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.farmcart-logo-frame {
+  background: #FAF8F2;
+  border: 1px solid rgba(30, 70, 32, 0.12);
+  border-radius: 14px;
+  padding: 3px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4px 12px rgba(30, 70, 32, 0.08);
+  overflow: hidden;
+}
+
+.farmcart-logo-img {
+  display: block;
+  object-fit: contain;
+  border-radius: 10px;
+}
+
+/* Size variants preserving 1:1 original ratio */
+.farmcart-logo-sm .farmcart-logo-img {
+  width: 34px;
+  height: 34px;
+}
+
+.farmcart-logo-md .farmcart-logo-img {
+  width: 44px;
+  height: 44px;
+}
+
+.farmcart-logo-lg .farmcart-logo-img {
+  width: 76px;
+  height: 76px;
+}
+
+.farmcart-logo-hero .farmcart-logo-frame {
+  border-radius: 28px;
+  padding: 10px;
+  box-shadow: 0 18px 40px rgba(30, 70, 32, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+
+.farmcart-logo-hero .farmcart-logo-img {
+  width: 150px;
+  height: 150px;
+  border-radius: 20px;
+}
+
+.farmcart-wordmark {
+  font-size: 20px;
+  letter-spacing: -0.03em;
+  line-height: 1;
+  color: var(--color-forest);
+  white-space: nowrap;
+}
+
+.farmcart-word-farm {
+  font-weight: 800;
+}
+
+.farmcart-word-cart {
+  font-weight: 500;
+}

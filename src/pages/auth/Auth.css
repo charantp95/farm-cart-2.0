@@ -5,21 +5,27 @@
 .auth-page {
   max-width: 1200px;
   margin: 0 auto;
-  padding: 48px 20px 80px;
+  padding: 40px 20px 80px;
   display: flex;
   justify-content: center;
   align-items: center;
   min-height: calc(100vh - 160px);
+  position: relative;
 }
 
 .auth-card {
-  background: var(--color-white);
-  border: 1px solid var(--color-border);
-  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.68);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  border-radius: 28px;
   padding: 40px;
   width: 100%;
   max-width: 480px;
-  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.05);
+  box-shadow:
+    0 24px 60px rgba(30, 70, 32, 0.14),
+    inset 0 1px 0 rgba(255, 255, 255, 0.92);
+  animation: fadeUpSpatial 0.35s ease-out;
 }
 
 .auth-card-wide {
@@ -32,6 +38,12 @@
   margin-bottom: 24px;
 }
 
+.auth-logo-wrap {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 14px;
+}
+
 .auth-logo-icon {
   font-size: 40px;
   display: inline-block;
@@ -40,8 +52,8 @@
 
 .auth-header h1 {
   font-size: 26px;
-  font-weight: 700;
-  color: var(--color-text);
+  font-weight: 800;
+  color: var(--color-forest);
   margin: 0 0 6px 0;
 }
 
@@ -170,21 +182,23 @@
 }
 
 .btn-auth-submit {
-  padding: 12px;
-  background-color: var(--color-primary);
+  padding: 13px 20px;
+  background: linear-gradient(135deg, #1E4620 0%, #2A5C2D 100%);
   color: var(--color-white);
   border: none;
-  border-radius: 8px;
+  border-radius: var(--radius-pill);
   font-size: 15px;
   font-weight: 700;
   cursor: pointer;
-  transition: all 0.2s;
+  box-shadow: 0 10px 24px rgba(30, 70, 32, 0.24);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
   text-align: center;
   text-decoration: none;
 }
 
 .btn-auth-submit:hover:not(:disabled) {
-  background-color: var(--color-primary-dark);
+  transform: translateY(-2px);
+  box-shadow: 0 14px 28px rgba(30, 70, 32, 0.32);
 }
 
 .btn-auth-submit:disabled {
@@ -196,9 +210,9 @@
 .demo-credentials-box {
   margin-top: 28px;
   padding: 18px;
-  background: var(--color-bg);
-  border: 1px dashed #bbf7d0;
-  border-radius: 12px;
+  background: rgba(220, 232, 213, 0.45);
+  border: 1px solid rgba(30, 70, 32, 0.14);
+  border-radius: 18px;
 }
 
 .demo-cred-title {
@@ -382,6 +396,114 @@
   margin-top: 12px;
 }
 
+/* ── 3-Tier Role Selector ── */
+.role-selector-3col {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin-bottom: 22px;
+}
+
+.role-option-btn {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  background: rgba(255, 255, 255, 0.72);
+  border: 1.5px solid rgba(30, 70, 32, 0.14);
+  border-radius: 16px;
+  cursor: pointer;
+  text-align: left;
+  transition: all 0.2s ease;
+}
+
+.role-option-btn:hover {
+  border-color: var(--color-forest);
+  background: rgba(220, 232, 213, 0.5);
+}
+
+.role-option-btn.selected {
+  border-color: var(--color-forest);
+  background: rgba(220, 232, 213, 0.78);
+  box-shadow: 0 6px 16px rgba(30, 70, 32, 0.12);
+}
+
+.role-opt-icon {
+  font-size: 24px;
+}
+
+.role-option-btn strong {
+  display: block;
+  font-size: 14px;
+  color: var(--color-forest);
+}
+
+.role-option-btn span {
+  display: block;
+  font-size: 11.5px;
+  color: var(--color-text-muted);
+}
+
+.admin-restricted-box {
+  background: rgba(224, 122, 22, 0.08);
+  border: 1px solid rgba(224, 122, 22, 0.28);
+  border-radius: 18px;
+  padding: 24px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.admin-restricted-box h3 {
+  margin: 0;
+  color: var(--color-forest);
+}
+
+.admin-restricted-box p {
+  margin: 0;
+  font-size: 14px;
+  color: var(--color-text-muted);
+  max-width: 460px;
+}
+
+.form-row-2col {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+
+.category-chips-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.cat-chip-btn {
+  padding: 6px 12px;
+  border-radius: var(--radius-pill);
+  border: 1px solid rgba(30, 70, 32, 0.18);
+  background: rgba(255, 255, 255, 0.72);
+  color: var(--color-forest);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.cat-chip-btn.active {
+  background: var(--color-forest);
+  color: #ffffff;
+  border-color: var(--color-forest);
+}
+
+.session-policy-note {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--color-text-muted);
+}
+
 /* ── Footer ── */
 .auth-footer {
   text-align: center;
@@ -408,7 +530,9 @@
     padding: 24px 18px;
   }
 
-  .role-options-grid {
+  .role-options-grid,
+  .role-selector-3col,
+  .form-row-2col {
     grid-template-columns: 1fr;
   }
 

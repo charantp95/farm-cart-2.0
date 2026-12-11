@@ -1,55 +1,130 @@
 /* ══════════════════════════════════════════════════
-   FARMER MARKETPLACE — Global Styles
-   
-   This file defines the colour palette, resets, and
-   base typography for the entire application.
-   
-   Every component uses the CSS custom properties
-   (variables) defined here, so changing a colour in
-   one place updates the whole app.
+   FARM CART — Spatial UI & Glassmorphism Design System
+   Apple visionOS-inspired depth + Natural Agriculture
    ══════════════════════════════════════════════════ */
 
-/* ── Colour Palette (CSS Custom Properties) ── */
 :root {
-  /* Greens — primary brand colours */
-  --color-primary: #2d6a4f;
-  --color-primary-dark: #1b4332;
-  --color-primary-light: #40916c;
-  --color-accent: #52b788;
-  --color-accent-light: #b7e4c7;
+  /* Official Farm Cart Palette */
+  --color-cream: #FAF8F2;
+  --color-forest: #1E4620;
+  --color-forest-deep: #153317;
+  --color-forest-soft: #2A5C2D;
+  --color-amber: #E07A16;
+  --color-amber-soft: #F39C3D;
+  --color-soft-green: #DCE8D5;
+  --color-sage: #A8B99C;
+  --color-lavender-ambient: #E8DFF5;
 
-  /* Backgrounds */
-  --color-bg: #fafdf7;
-  --color-bg-light: #f0fdf4;
+  /* Glassmorphism Tokens */
+  --glass-bg: rgba(255, 255, 255, 0.55);
+  --glass-bg-strong: rgba(255, 255, 255, 0.78);
+  --glass-bg-subtle: rgba(255, 255, 255, 0.40);
+  --glass-border: rgba(255, 255, 255, 0.65);
+  --glass-border-strong: rgba(255, 255, 255, 0.85);
+  --glass-blur: blur(20px);
+  --glass-shadow: 0 16px 40px rgba(30, 70, 32, 0.12);
+  --glass-shadow-hover: 0 24px 54px rgba(30, 70, 32, 0.18);
+  --glass-inner-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.85);
+
+  /* Semantic Aliases (preserves compatibility across all pages) */
+  --color-primary: var(--color-forest);
+  --color-primary-dark: var(--color-forest-deep);
+  --color-primary-light: var(--color-forest-soft);
+  --color-accent: var(--color-amber);
+  --color-accent-light: var(--color-soft-green);
+
+  --color-bg: var(--color-cream);
+  --color-bg-light: #F3F6EE;
   --color-white: #ffffff;
 
-  /* Text */
-  --color-text: #1a1a2e;
-  --color-text-muted: #6b7280;
+  --color-text: #162818;
+  --color-text-muted: #546656;
+  --color-border: rgba(30, 70, 32, 0.14);
 
-  /* Borders */
-  --color-border: #e5e7eb;
+  /* Radii */
+  --radius-sm: 12px;
+  --radius-md: 18px;
+  --radius-lg: 24px;
+  --radius-pill: 999px;
 
   /* Typography */
-  --font-sans: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  --font-sans: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', system-ui, sans-serif;
 }
 
-/* ── Reset & Base ── */
+/* ── Dark Theme Tokens (Phase 14) ── */
+[data-theme='dark'] {
+  --color-cream: #101810;
+  --color-bg: #101810;
+  --color-bg-light: #162216;
+  --color-white: #182418;
+  --color-text: #EDF3EC;
+  --color-text-muted: #A9B9A8;
+  --color-border: rgba(255, 255, 255, 0.12);
+
+  --glass-bg: rgba(255, 255, 255, 0.08);
+  --glass-bg-strong: rgba(22, 34, 22, 0.78);
+  --glass-bg-subtle: rgba(255, 255, 255, 0.05);
+  --glass-border: rgba(255, 255, 255, 0.12);
+  --glass-border-strong: rgba(255, 255, 255, 0.18);
+  --glass-shadow: 0 18px 42px rgba(0, 0, 0, 0.45);
+  --glass-shadow-hover: 0 24px 54px rgba(0, 0, 0, 0.58);
+  --glass-inner-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.1);
+}
+
+[data-theme='dark'] h1,
+[data-theme='dark'] h2,
+[data-theme='dark'] h3,
+[data-theme='dark'] h4,
+[data-theme='dark'] h5,
+[data-theme='dark'] h6 {
+  color: #E8F2E6;
+}
+
+[data-theme='dark'] a {
+  color: #9ED39A;
+}
+
+[data-theme='dark'] .spatial-bg {
+  background:
+    radial-gradient(circle at 15% 15%, rgba(30, 70, 32, 0.35) 0%, transparent 45%),
+    radial-gradient(circle at 85% 18%, rgba(224, 122, 22, 0.12) 0%, transparent 40%),
+    linear-gradient(165deg, #101810 0%, #0D140D 55%, #101810 100%);
+}
+
+[data-theme='dark'] .glass-navbar {
+  background: rgba(16, 24, 16, 0.76);
+  border-color: rgba(255, 255, 255, 0.14);
+}
+
+[data-theme='dark'] .nav-link {
+  color: #C8D8C6;
+}
+
+[data-theme='dark'] .nav-link:hover {
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.1);
+}
+
 *,
 *::before,
 *::after {
   box-sizing: border-box;
 }
 
+html {
+  scroll-behavior: smooth;
+}
+
 body {
   margin: 0;
   font-family: var(--font-sans);
   font-size: 16px;
-  line-height: 1.5;
+  line-height: 1.55;
   color: var(--color-text);
-  background-color: var(--color-bg);
+  background-color: var(--color-cream);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  overflow-x: hidden;
 }
 
 h1,
@@ -58,7 +133,9 @@ h3,
 h4,
 h5,
 h6 {
-  line-height: 1.2;
+  line-height: 1.18;
+  color: var(--color-forest);
+  letter-spacing: -0.02em;
 }
 
 img {
@@ -67,23 +144,83 @@ img {
 }
 
 a {
-  color: var(--color-primary);
+  color: var(--color-forest);
 }
 
-/* ── Scrollbar (subtle green tint) ── */
+button,
+input,
+select,
+textarea {
+  font-family: inherit;
+}
+
+/* ── Spatial Keyframe Animations ── */
+@keyframes floatSpatial {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+@keyframes fadeUpSpatial {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.99);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes ambientDrift {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(20px, -18px, 0) scale(1.05);
+  }
+}
+
+/* ── Shared Glass Utility Classes ── */
+.glass-surface {
+  background: var(--glass-bg);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-shadow), var(--glass-inner-highlight);
+  border-radius: var(--radius-lg);
+}
+
+/* ── Accessibility: Respect prefers-reduced-motion ── */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ── Custom Scrollbar ── */
 ::-webkit-scrollbar {
   width: 8px;
+  height: 8px;
 }
 
 ::-webkit-scrollbar-track {
-  background: var(--color-bg);
+  background: var(--color-cream);
 }
 
 ::-webkit-scrollbar-thumb {
-  background: var(--color-accent-light);
-  border-radius: 4px;
+  background: var(--color-sage);
+  border-radius: 999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: var(--color-accent);
+  background: var(--color-forest-soft);
 }

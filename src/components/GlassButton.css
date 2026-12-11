@@ -1,0 +1,72 @@
+.glass-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border-radius: var(--radius-pill);
+  font-weight: 600;
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.2s ease,
+    background-color 0.2s ease,
+    border-color 0.2s ease;
+  text-decoration: none;
+}
+
+.glass-btn-sm {
+  padding: 7px 14px;
+  font-size: 13px;
+}
+
+.glass-btn-md {
+  padding: 11px 22px;
+  font-size: 14.5px;
+}
+
+.glass-btn-lg {
+  padding: 14px 30px;
+  font-size: 16px;
+}
+
+.glass-btn-primary {
+  background: linear-gradient(135deg, #1E4620 0%, #2A5C2D 100%);
+  color: #ffffff;
+  box-shadow: 0 8px 20px rgba(30, 70, 32, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+}
+
+.glass-btn-primary:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 26px rgba(30, 70, 32, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.3);
+}
+
+.glass-btn-amber {
+  background: linear-gradient(135deg, #E07A16 0%, #F08E2B 100%);
+  color: #ffffff;
+  box-shadow: 0 8px 20px rgba(224, 122, 22, 0.26), inset 0 1px 0 rgba(255, 255, 255, 0.3);
+}
+
+.glass-btn-amber:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 26px rgba(224, 122, 22, 0.34);
+}
+
+.glass-btn-glass {
+  background: var(--glass-bg-strong);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  border-color: var(--glass-border-strong);
+  color: var(--color-forest);
+  box-shadow: 0 6px 16px rgba(30, 70, 32, 0.08), var(--glass-inner-highlight);
+}
+
+.glass-btn-glass:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.88);
+  transform: translateY(-2px);
+}
+
+.glass-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  transform: none;
+}

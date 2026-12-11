@@ -24,11 +24,13 @@
 
 import { Routes, Route, Link } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
+import { ThemeProvider } from './context/ThemeContext';
 import { LocationProvider } from './context/LocationContext';
 import { CropProvider } from './context/CropContext';
 import { CartProvider } from './context/CartContext';
 import { AdminProvider } from './context/AdminContext';
 import Navbar from './components/Navbar';
+import SpatialBackground from './components/SpatialBackground';
 import ProtectedRoute from './components/ProtectedRoute';
 import LocationSelectorModal from './components/LocationSelectorModal';
 import Home from './pages/Home';
@@ -36,6 +38,7 @@ import BrowseCrops from './pages/buyer/BrowseCrops';
 import NearbyDiscovery from './pages/buyer/NearbyDiscovery';
 import Cart from './pages/buyer/Cart';
 import MyOrders from './pages/buyer/MyOrders';
+import MilkSubscription from './pages/buyer/MilkSubscription';
 import OrderConfirmation from './pages/buyer/OrderConfirmation';
 import FarmerDashboard from './pages/farmer/FarmerDashboard';
 import AdminDashboard from './pages/admin/AdminDashboard';
@@ -46,11 +49,13 @@ import './App.css';
 
 function App() {
   return (
-    <AuthProvider>
+    <ThemeProvider>
+      <AuthProvider>
       <LocationProvider>
         <CropProvider>
           <CartProvider>
             <AdminProvider>
+              <SpatialBackground />
               <div className="app">
                 {/* Navigation bar — always visible */}
                 <Navbar />
@@ -66,6 +71,7 @@ function App() {
                     <Route path="/browse" element={<BrowseCrops />} />
                     <Route path="/nearby" element={<NearbyDiscovery />} />
                     <Route path="/cart" element={<Cart />} />
+                    <Route path="/milk-subscription" element={<MilkSubscription />} />
                     <Route path="/orders" element={<MyOrders />} />
                     <Route path="/order-confirmation" element={<OrderConfirmation />} />
                     <Route path="/login" element={<Login />} />
@@ -97,7 +103,7 @@ function App() {
 
                 {/* Footer — always visible */}
                 <footer className="footer">
-                  <p>© 2026 FarmMarket — College Project · Built with React + Vite</p>
+                  <p>© 2026 Farm Cart — Spatial Agricultural Marketplace · Built with React + Vite</p>
                 </footer>
               </div>
             </AdminProvider>
@@ -105,6 +111,7 @@ function App() {
         </CropProvider>
       </LocationProvider>
     </AuthProvider>
+    </ThemeProvider>
   );
 }
 

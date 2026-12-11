@@ -1,0 +1,125 @@
+.spatial-product-card {
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.spatial-product-card.compared {
+  border-color: var(--color-forest);
+  box-shadow: 0 0 0 2px rgba(30, 70, 32, 0.25), var(--glass-shadow);
+}
+
+.product-media-header {
+  height: 156px;
+  background: linear-gradient(135deg, rgba(220, 232, 213, 0.78) 0%, rgba(250, 248, 242, 0.72) 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  overflow: hidden;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.65);
+}
+
+.product-emoji-fallback {
+  font-size: 62px;
+  filter: drop-shadow(0 8px 14px rgba(30, 70, 32, 0.14));
+}
+
+.product-cat-pill {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  background: rgba(255, 255, 255, 0.85);
+  backdrop-filter: blur(10px);
+  color: var(--color-forest);
+  padding: 4px 12px;
+  border-radius: var(--radius-pill);
+  font-size: 11.5px;
+  font-weight: 700;
+  border: 1px solid rgba(255, 255, 255, 0.9);
+}
+
+.product-cart-pill {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  background: var(--color-forest);
+  color: #ffffff;
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  font-size: 11.5px;
+  font-weight: 600;
+  box-shadow: 0 4px 10px rgba(30, 70, 32, 0.22);
+}
+
+.btn-wishlist-badge {
+  position: absolute;
+  bottom: 10px;
+  right: 12px;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  background: rgba(255, 255, 255, 0.85);
+  backdrop-filter: blur(8px);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 15px;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.12);
+}
+
+.product-card-body {
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
+
+.product-title {
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--color-forest);
+  margin: 0 0 6px 0;
+}
+
+.product-desc {
+  font-size: 13.5px;
+  color: var(--color-text-muted);
+  line-height: 1.5;
+  margin: 0 0 12px 0;
+}
+
+.product-pricing-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 10px;
+}
+
+.product-price {
+  font-size: 24px;
+  font-weight: 800;
+  color: var(--color-forest);
+}
+
+.product-unit {
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--color-text-muted);
+}
+
+.product-stock {
+  font-size: 12.5px;
+}
+
+.product-farmer-meta {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 13px;
+  color: var(--color-text-muted);
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+}

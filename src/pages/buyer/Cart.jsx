@@ -1,17 +1,18 @@
 /**
- * Cart — Buyer Cart Page
+ * Cart — Buyer Cart & Checkout (UPI Manual UTR Verification + Cash on Delivery)
  *
- * Allows buyers to:
- *  - Review items added to the cart
- *  - Adjust quantities (bounded between 1 and available stock)
- *  - Remove individual items or clear the entire cart
- *  - View subtotals, delivery charge calculation, and grand total in ₹
- *  - Fill in demo buyer delivery details and place a simulated demo order
+ * - Validates delivery town & PIN within Hassan district service areas
+ * - Displays Super Admin's configured UPI QR & UPI ID when enabled
+ * - Requires mandatory UTR/Reference Number for UPI (status: Payment Verification Pending)
+ * - Supports Cash on Delivery with separate payment collection status
  */
 
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useCart } from '../../context/CartContext';
+import { useCrops } from '../../context/CropContext';
+import { useAuth } from '../../context/AuthContext';
+import { HASSAN_SERVICE_AREAS } from '../../data/hassanLocations';
 import CropMedia from '../../components/CropMedia';
 import './Cart.css';
 
@@ -24,48 +25,82 @@ function Cart() {
     subtotal,
     deliveryFee,
     total,
-    placeDemoOrder,
+    placeOrder,
   } = useCart();
-
+  const { upiSettings } = useCrops();
+  const { currentUser, isAuthenticated } = useAuth();
   const navigate = useNavigate();
 
-  // Buyer demo checkout form state
-  const [buyerName, setBuyerName] = useState('');
-  const [phone, setPhone] = useState('');
-  const [address, setAddress] = useState('');
+  const [buyerName, setBuyerName] = useState(currentUser?.name || '');
+  const [phone, setPhone] = useState(currentUser?.mobile || '');
+  const [address, setAddress] = useState(currentUser?.buyerProfile?.address || '');
+  const [town, setTown] = useState(
+    currentUser?.buyerProfile?.village_town || HASSAN_SERVICE_AREAS[0].town
+  );
+  const [pinCode, setPinCode] = useState(
+    currentUser?.buyerProfile?.pin_code || HASSAN_SERVICE_AREAS[0].pinCodes[0]
+  );
+
+  const upiAvailable = Boolean(
+    upiSettings?.is_enabled && upiSettings?.upi_id && upiSettings?.qr_code_url
+  );
+
   const [paymentMethod, setPaymentMethod] = useState('cod');
+  const [utrNumber, setUtrNumber] = useState('');
+  const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState('');
 
-  // Handle placing a demo order
-  const handlePlaceOrder = (e) => {
+  const handlePlaceOrder = async (e) => {
     e.preventDefault();
-
-    if (!buyerName.trim() || !phone.trim() || !address.trim()) {
-      setFormError('Please fill in your name, contact phone, and delivery address.');
-      return;
-    }
-
     setFormError('');
 
-    // Place demo order, deduct stock, and record in Farmer + Buyer orders
-    const result = placeDemoOrder({
-      name: buyerName.trim(),
-      phone: phone.trim(),
-      address: address.trim(),
-      paymentMethod:
-        paymentMethod === 'cod' ? 'Cash on Delivery (Demo)' : 'Demo UPI / Online',
-    });
-
-    if (result?.error) {
-      setFormError(result.error);
+    if (!isAuthenticated) {
+      setFormError('Please sign in as a Buyer before placing an order.');
       return;
     }
 
-    // Navigate to confirmation page
-    navigate('/order-confirmation');
+    if (!buyerName.trim() || !phone.trim() || !address.trim()) {
+      setFormError('Please fill in your name, mobile number, and delivery address.');
+      return;
+    }
+
+    if (!/^\d{6}$/.test(pinCode.trim())) {
+      setFormError('Please enter a valid 6-digit Hassan region PIN code.');
+      return;
+    }
+
+    if (paymentMethod === 'upi') {
+      if (!upiAvailable) {
+        setFormError('UPI is currently disabled until configured by the Super Admin.');
+        return;
+      }
+      if (!utrNumber.trim() || utrNumber.trim().length < 6) {
+        setFormError('Mandatory: Please enter your valid UPI UTR / Transaction Reference Number.');
+        return;
+      }
+    }
+
+    setSubmitting(true);
+    try {
+      await placeOrder({
+        buyer: {
+          name: buyerName.trim(),
+          phone: phone.trim(),
+          address: address.trim(),
+          town,
+          pinCode: pinCode.trim(),
+        },
+        paymentMethod,
+        utrNumber: paymentMethod === 'upi' ? utrNumber.trim() : '',
+      });
+      navigate('/order-confirmation');
+    } catch (err) {
+      setFormError(err.message || 'Unable to place order.');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
-  // If cart is empty, show empty state
   if (cartItems.length === 0) {
     return (
       <div className="cart-page">
@@ -73,11 +108,11 @@ function Cart() {
           <span className="cart-empty-icon">🛒</span>
           <h2>Your Cart is Empty</h2>
           <p>
-            You haven't added any fresh crops to your cart yet. Explore our
-            farmer marketplace to discover quality produce!
+            You haven&rsquo;t added any farm-fresh products yet. Explore our Hassan
+            marketplace to shop fresh produce and essentials.
           </p>
           <Link to="/browse" className="btn-browse-crops">
-            Browse Fresh Crops
+            Shop All Products
           </Link>
         </div>
       </div>
@@ -88,18 +123,17 @@ function Cart() {
     <div className="cart-page">
       <div className="cart-header">
         <h1>Your Shopping Cart</h1>
-        <p>Review your selected produce and proceed to place your demo order</p>
+        <p>Confirm your Hassan delivery address and choose UPI or Cash on Delivery</p>
       </div>
 
       <div className="cart-layout">
-        {/* ── Left Column: Items List ── */}
         <div className="cart-items-section">
           <div className="cart-items-header">
             <span>
               <strong>{cartItems.length}</strong> {cartItems.length === 1 ? 'item' : 'items'} in cart
             </span>
-            <button className="btn-clear-cart" onClick={clearCart}>
-              Clear Entire Cart
+            <button type="button" className="btn-clear-cart" onClick={clearCart}>
+              Clear Cart
             </button>
           </div>
 
@@ -111,7 +145,7 @@ function Cart() {
               return (
                 <div key={item.id} className="cart-item-card">
                   <div className="cart-item-image">
-                    <CropMedia crop={item} emojiClassName="cart-item-emoji" />
+                    <CropMedia crop={item} />
                   </div>
 
                   <div className="cart-item-info">
@@ -121,9 +155,9 @@ function Cart() {
                         <span className="cart-item-category">{item.category}</span>
                       </div>
                       <button
+                        type="button"
                         className="btn-remove-item"
                         onClick={() => removeFromCart(item.id)}
-                        title="Remove item"
                       >
                         ✕ Remove
                       </button>
@@ -138,7 +172,6 @@ function Cart() {
                         ₹{item.price} / {item.unit}
                       </div>
 
-                      {/* Quantity stepper */}
                       <div className="cart-qty-control">
                         <label className="qty-label">Qty ({item.unit}):</label>
                         <div className="stepper">
@@ -147,7 +180,6 @@ function Cart() {
                             className="btn-stepper"
                             onClick={() => updateQuantity(item.id, item.quantity - 1)}
                             disabled={item.quantity <= 1}
-                            aria-label="Decrease quantity"
                           >
                             −
                           </button>
@@ -167,7 +199,6 @@ function Cart() {
                             className="btn-stepper"
                             onClick={() => updateQuantity(item.id, item.quantity + 1)}
                             disabled={isAtMaxStock}
-                            aria-label="Increase quantity"
                           >
                             +
                           </button>
@@ -176,140 +207,138 @@ function Cart() {
 
                       <div className="cart-item-subtotal">
                         <span className="subtotal-label">Subtotal:</span>
-                        <span className="subtotal-amount">₹{itemTotal.toLocaleString('en-IN')}</span>
+                        <span>₹{itemTotal.toLocaleString('en-IN')}</span>
                       </div>
                     </div>
-
-                    {isAtMaxStock && (
-                      <p className="stock-warning">
-                        ⚠️ Maximum available stock reached ({item.stock} {item.unit})
-                      </p>
-                    )}
                   </div>
                 </div>
               );
             })}
           </div>
-
-          <div className="cart-actions-bottom">
-            <Link to="/browse" className="btn-continue-shopping">
-              ← Continue Shopping
-            </Link>
-          </div>
         </div>
 
-        {/* ── Right Column: Order Summary & Checkout ── */}
-        <div className="cart-summary-section">
-          <div className="order-summary-card">
-            <h2>Order Summary</h2>
+        <div className="order-summary-card">
+          <h2>Order & Payment Summary</h2>
 
-            <div className="summary-row">
-              <span>Items Subtotal</span>
-              <span>₹{subtotal.toLocaleString('en-IN')}</span>
+          <div className="summary-row">
+            <span>Subtotal</span>
+            <span>₹{subtotal.toLocaleString('en-IN')}</span>
+          </div>
+          <div className="summary-row">
+            <span>Hassan Local Delivery</span>
+            <span className={deliveryFee === 0 ? 'free-delivery' : ''}>
+              {deliveryFee === 0 ? 'FREE' : `₹${deliveryFee}`}
+            </span>
+          </div>
+          <div className="summary-divider" />
+          <div className="summary-row summary-total">
+            <strong>Total Amount</strong>
+            <strong>₹{total.toLocaleString('en-IN')}</strong>
+          </div>
+
+          <form onSubmit={handlePlaceOrder} className="checkout-form">
+            <h3>Delivery Details (Hassan Service Area)</h3>
+
+            <input
+              type="text"
+              placeholder="Full Name *"
+              value={buyerName}
+              onChange={(e) => setBuyerName(e.target.value)}
+            />
+            <input
+              type="tel"
+              placeholder="Mobile Number *"
+              value={phone}
+              onChange={(e) => setPhone(e.target.value)}
+            />
+            <select value={town} onChange={(e) => setTown(e.target.value)}>
+              {HASSAN_SERVICE_AREAS.map((area) => (
+                <option key={area.town} value={area.town}>
+                  {area.town}, Hassan District
+                </option>
+              ))}
+            </select>
+            <input
+              type="text"
+              maxLength="6"
+              placeholder="6-digit PIN Code *"
+              value={pinCode}
+              onChange={(e) => setPinCode(e.target.value.replace(/\D/g, ''))}
+            />
+            <textarea
+              rows="2"
+              placeholder="House no, street, landmark *"
+              value={address}
+              onChange={(e) => setAddress(e.target.value)}
+            />
+
+            <h3>Payment Method</h3>
+            <div className="payment-methods-box">
+              <label className="payment-radio">
+                <input
+                  type="radio"
+                  name="paymentMethod"
+                  value="cod"
+                  checked={paymentMethod === 'cod'}
+                  onChange={() => setPaymentMethod('cod')}
+                />
+                <span>Cash on Delivery (COD)</span>
+              </label>
+
+              <label className={`payment-radio ${!upiAvailable ? 'disabled' : ''}`}>
+                <input
+                  type="radio"
+                  name="paymentMethod"
+                  value="upi"
+                  checked={paymentMethod === 'upi'}
+                  disabled={!upiAvailable}
+                  onChange={() => setPaymentMethod('upi')}
+                />
+                <span>
+                  UPI QR Payment {!upiAvailable && '(Unavailable — Admin setup pending)'}
+                </span>
+              </label>
             </div>
 
-            <div className="summary-row">
-              <span>Delivery Fee</span>
-              <span>
-                {deliveryFee === 0 ? (
-                  <strong className="free-delivery">FREE</strong>
-                ) : (
-                  `₹${deliveryFee}`
-                )}
-              </span>
-            </div>
-
-            {subtotal < 500 && (
-              <p className="delivery-tip">
-                💡 Add ₹{(500 - subtotal).toLocaleString('en-IN')} more to unlock free delivery!
-              </p>
+            {paymentMethod === 'upi' && upiAvailable && (
+              <div className="upi-qr-checkout-box">
+                <p className="upi-holder-text">
+                  Pay <strong>₹{total.toLocaleString('en-IN')}</strong> to{' '}
+                  <strong>{upiSettings.account_holder_name || 'Farm Cart'}</strong>
+                </p>
+                <img
+                  src={upiSettings.qr_code_url}
+                  alt="Farm Cart UPI QR Code"
+                  className="upi-qr-preview"
+                />
+                <div className="upi-id-pill">UPI ID: {upiSettings.upi_id}</div>
+                <input
+                  type="text"
+                  placeholder="Enter Mandatory 12-digit UTR / Reference No. *"
+                  value={utrNumber}
+                  onChange={(e) => setUtrNumber(e.target.value)}
+                />
+                <small className="upi-verify-note">
+                  Order will be created as <strong>Payment Verification Pending</strong> until
+                  Super Admin verifies your UTR transaction.
+                </small>
+              </div>
             )}
 
-            <div className="summary-divider" />
+            {formError && <p className="checkout-error-msg">⚠️ {formError}</p>}
 
-            <div className="summary-total-row">
-              <span>Total Amount</span>
-              <span className="summary-total-price">₹{total.toLocaleString('en-IN')}</span>
-            </div>
-
-            {/* ── Demo Checkout Form ── */}
-            <form onSubmit={handlePlaceOrder} className="checkout-form">
-              <h3>Delivery Details (Demo)</h3>
-
-              {formError && <div className="form-error-banner">{formError}</div>}
-
-              <div className="form-group">
-                <label htmlFor="buyerName">Your Full Name</label>
-                <input
-                  id="buyerName"
-                  type="text"
-                  placeholder="e.g. Priya Sharma"
-                  value={buyerName}
-                  onChange={(e) => setBuyerName(e.target.value)}
-                  className="form-input"
-                />
-              </div>
-
-              <div className="form-group">
-                <label htmlFor="phone">Contact Phone Number</label>
-                <input
-                  id="phone"
-                  type="tel"
-                  placeholder="e.g. +91 98765 43210"
-                  value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
-                  className="form-input"
-                />
-              </div>
-
-              <div className="form-group">
-                <label htmlFor="address">Delivery Address</label>
-                <textarea
-                  id="address"
-                  rows="3"
-                  placeholder="e.g. Flat 402, Green Meadows, MG Road, Pune"
-                  value={address}
-                  onChange={(e) => setAddress(e.target.value)}
-                  className="form-input"
-                />
-              </div>
-
-              <div className="form-group">
-                <label>Payment Method (Simulated)</label>
-                <div className="payment-options">
-                  <label className="radio-label">
-                    <input
-                      type="radio"
-                      name="payment"
-                      value="cod"
-                      checked={paymentMethod === 'cod'}
-                      onChange={() => setPaymentMethod('cod')}
-                    />
-                    <span>Cash on Delivery (Demo)</span>
-                  </label>
-                  <label className="radio-label">
-                    <input
-                      type="radio"
-                      name="payment"
-                      value="upi"
-                      checked={paymentMethod === 'upi'}
-                      onChange={() => setPaymentMethod('upi')}
-                    />
-                    <span>Demo UPI / Net Banking</span>
-                  </label>
-                </div>
-              </div>
-
-              <div className="demo-notice-box">
-                ℹ️ <strong>Demo Order Notice:</strong> This is an educational demonstration.
-                No real payments are collected, and no database records are touched.
-              </div>
-
-              <button type="submit" className="btn-place-order">
-                Place Demo Order (₹{total.toLocaleString('en-IN')})
+            {isAuthenticated ? (
+              <button type="submit" className="btn-place-order" disabled={submitting}>
+                {submitting
+                  ? 'Placing Order...'
+                  : `Place Order (₹${total.toLocaleString('en-IN')})`}
               </button>
-            </form>
-          </div>
+            ) : (
+              <Link to="/login" className="btn-place-order btn-place-link">
+                Sign In to Place Order →
+              </Link>
+            )}
+          </form>
         </div>
       </div>
     </div>

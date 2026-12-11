@@ -31,10 +31,7 @@
 .filter-bar {
   display: flex;
   gap: 16px;
-  padding: 20px;
-  background: var(--color-white);
-  border: 1px solid var(--color-border);
-  border-radius: 12px;
+  align-items: center;
   margin-bottom: 16px;
   flex-wrap: wrap;
 }
@@ -373,11 +370,14 @@
   position: sticky;
   bottom: 16px;
   margin-top: 24px;
-  background: #1b4332;
+  background: rgba(30, 70, 32, 0.88);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid rgba(255, 255, 255, 0.25);
   color: #ffffff;
-  padding: 14px 20px;
-  border-radius: 14px;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+  padding: 14px 22px;
+  border-radius: var(--radius-pill);
+  box-shadow: 0 18px 40px rgba(30, 70, 32, 0.28);
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -440,14 +440,15 @@
 }
 
 .btn-compare-open {
-  background: #52b788;
+  background: var(--color-amber);
   border: none;
-  color: #081c15;
-  padding: 8px 16px;
-  border-radius: 8px;
+  color: #ffffff;
+  padding: 9px 18px;
+  border-radius: var(--radius-pill);
   font-size: 13px;
   font-weight: 700;
   cursor: pointer;
+  box-shadow: 0 4px 12px rgba(224, 122, 22, 0.35);
 }
 
 /* ── Comparison Modal ── */

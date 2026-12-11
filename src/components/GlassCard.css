@@ -1,0 +1,35 @@
+.glass-card {
+  background: var(--glass-bg);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--glass-shadow), var(--glass-inner-highlight);
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.28s ease;
+}
+
+.glass-card-strong {
+  background: var(--glass-bg-strong);
+  border-color: var(--glass-border-strong);
+}
+
+.glass-card-soft-green {
+  background: linear-gradient(
+    145deg,
+    rgba(220, 232, 213, 0.65) 0%,
+    rgba(255, 255, 255, 0.58) 100%
+  );
+  border-color: rgba(255, 255, 255, 0.72);
+}
+
+.glass-card-hoverable:hover {
+  transform: translateY(-5px) scale(1.008);
+  box-shadow: var(--glass-shadow-hover), var(--glass-inner-highlight);
+  border-color: rgba(255, 255, 255, 0.9);
+}
+
+.glass-card-floating {
+  animation: floatSpatial 6s ease-in-out infinite;
+}

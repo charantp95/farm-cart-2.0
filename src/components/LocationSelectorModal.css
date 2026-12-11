@@ -26,16 +26,18 @@
 }
 
 .location-modal {
-  background: #ffffff;
-  border-radius: 16px;
+  background: rgba(250, 248, 242, 0.9);
+  backdrop-filter: blur(28px);
+  -webkit-backdrop-filter: blur(28px);
+  border-radius: 26px;
   width: 100%;
   max-width: 680px;
   max-height: 90vh;
   display: flex;
   flex-direction: column;
-  box-shadow: 0 20px 45px rgba(0, 0, 0, 0.22);
+  box-shadow: 0 28px 65px rgba(30, 70, 32, 0.24), var(--glass-inner-highlight);
   overflow: hidden;
-  border: 1px solid #d8e6db;
+  border: 1px solid rgba(255, 255, 255, 0.85);
 }
 
 /* Header */

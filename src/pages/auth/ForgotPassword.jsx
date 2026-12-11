@@ -1,12 +1,11 @@
 /**
- * ForgotPassword — Password Reset Simulation Page
- *
- * Simulates requesting a password reset email for educational demo purposes.
+ * ForgotPassword — Supabase Password Reset Flow
  */
 
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
+import FarmCartLogo from '../../components/FarmCartLogo';
 import './Auth.css';
 
 function ForgotPassword() {
@@ -28,7 +27,7 @@ function ForgotPassword() {
       await requestPasswordReset(email.trim());
       setSubmitted(true);
     } catch (err) {
-      setError(err.message || 'Failed to request password reset.');
+      setError(err.message || 'Failed to send password reset email.');
     }
   };
 
@@ -36,9 +35,11 @@ function ForgotPassword() {
     <div className="auth-page">
       <div className="auth-card">
         <div className="auth-header">
-          <span className="auth-logo-icon">🔑</span>
+          <div className="auth-logo-wrap">
+            <FarmCartLogo size="md" />
+          </div>
           <h1>Reset Password</h1>
-          <p>Enter your registered email to receive simulated reset instructions</p>
+          <p>Enter your registered Farm Cart email to receive a reset link</p>
         </div>
 
         {error && <div className="auth-error-banner">⚠️ {error}</div>}
@@ -46,14 +47,10 @@ function ForgotPassword() {
         {submitted ? (
           <div className="reset-success-box">
             <span className="reset-success-icon">📬</span>
-            <h3>Reset Instructions Dispatched (Demo)</h3>
+            <h3>Password Reset Email Sent</h3>
             <p>
-              In a production system connected to Supabase Auth or an SMTP server, a secure
-              one-time token link would be emailed to <strong>{email}</strong>.
-            </p>
-            <p className="reset-hint">
-              For this college demo, all predefined sample accounts accept the password{' '}
-              <code>password123</code>.
+              If an account exists for <strong>{email}</strong>, a secure reset link has
+              been sent to your inbox.
             </p>
             <Link to="/login" className="btn-auth-submit btn-back-login">
               ← Return to Sign In
@@ -66,7 +63,7 @@ function ForgotPassword() {
               <input
                 id="resetEmail"
                 type="email"
-                placeholder="e.g. farmer@farmmarket.in"
+                placeholder="you@example.com"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 autoComplete="email"
@@ -78,11 +75,11 @@ function ForgotPassword() {
               className="btn-auth-submit"
               disabled={authLoading}
             >
-              {authLoading ? 'Sending Instructions...' : 'Send Password Reset Link →'}
+              {authLoading ? 'Sending Link...' : 'Send Password Reset Link →'}
             </button>
 
             <div className="auth-footer">
-              Remembered your credentials?{' '}
+              Remembered your password?{' '}
               <Link to="/login" className="auth-footer-link">
                 Sign In
               </Link>

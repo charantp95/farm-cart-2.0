@@ -1,0 +1,49 @@
+.dashboard-card {
+  padding: 20px 22px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.dashboard-card-icon {
+  width: 52px;
+  height: 52px;
+  border-radius: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 24px;
+  flex-shrink: 0;
+  background: rgba(220, 232, 213, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.8);
+}
+
+.dashboard-card-amber .dashboard-card-icon {
+  background: rgba(224, 122, 22, 0.14);
+}
+
+.dashboard-card-content {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.dashboard-card-label {
+  font-size: 12.5px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  color: var(--color-text-muted);
+}
+
+.dashboard-card-value {
+  font-size: 26px;
+  font-weight: 800;
+  color: var(--color-forest);
+  line-height: 1.15;
+}
+
+.dashboard-card-sub {
+  font-size: 12px;
+  color: var(--color-text-muted);
+}

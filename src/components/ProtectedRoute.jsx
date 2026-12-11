@@ -1,15 +1,8 @@
 /**
- * ProtectedRoute — Route Guarding for Authenticated & Role-Restricted Pages
+ * ProtectedRoute — Role-Based Route Guarding
  *
- * Capabilities:
- *  - Intercepts unauthenticated users and redirects them to /login with state
- *  - Enforces role requirements (e.g. only 'Farmer' or 'Admin' can access /farmer)
- *  - Displays a clean unauthorized notice if role does not match
- *
- * ⚠️ Architectural Note:
- * Client-side route guarding ensures clean navigation and user experience.
- * In production, true data authorization MUST be enforced on the backend
- * (such as Supabase Row-Level Security / RLS policies or verified JWT claims).
+ * Enforces session authentication and normalized role matching ('buyer', 'farmer', 'admin').
+ * Backend security is enforced via Supabase Row-Level Security (RLS) policies.
  */
 
 import { Navigate, useLocation, Link } from 'react-router-dom';
@@ -17,10 +10,20 @@ import { useAuth } from '../context/AuthContext';
 import './ProtectedRoute.css';
 
 function ProtectedRoute({ children, allowedRoles }) {
-  const { currentUser, isAuthenticated } = useAuth();
+  const { currentUser, isAuthenticated, authLoading } = useAuth();
   const location = useLocation();
 
-  // 1. Unauthenticated check -> Redirect to Login
+  if (authLoading) {
+    return (
+      <div className="unauthorized-page">
+        <div className="unauthorized-card">
+          <h2>Verifying Session...</h2>
+          <p>Checking your Farm Cart authentication status.</p>
+        </div>
+      </div>
+    );
+  }
+
   if (!isAuthenticated || !currentUser) {
     return (
       <Navigate
@@ -34,54 +37,48 @@ function ProtectedRoute({ children, allowedRoles }) {
     );
   }
 
-  // 2. Role restriction check -> Show Friendly Access Denied screen
-  if (allowedRoles && !allowedRoles.includes(currentUser.role)) {
+  const userRole = String(currentUser.role || '').toLowerCase();
+  const normalizedAllowed = (allowedRoles || []).map((r) => String(r).toLowerCase());
+
+  if (normalizedAllowed.length > 0 && !normalizedAllowed.includes(userRole)) {
     return (
       <div className="unauthorized-page">
         <div className="unauthorized-card">
           <span className="unauthorized-icon">🔒</span>
-          <h2>Access Denied — Role Required</h2>
+          <h2>Access Restricted</h2>
           <p>
-            You are signed in as <strong>{currentUser.name}</strong> with the{' '}
-            <span className="role-badge">{currentUser.role}</span> role.
+            You are signed in as <strong>{currentUser.name}</strong> ({userRole}).
           </p>
           <p className="unauthorized-sub">
-            This section is restricted to accounts with the following role(s):{' '}
+            This portal requires one of the following roles:{' '}
             <strong>{allowedRoles.join(' or ')}</strong>.
           </p>
 
           <div className="unauthorized-actions">
-            {currentUser.role === 'Buyer' && (
+            {userRole === 'buyer' && (
               <Link to="/browse" className="btn-unauth-primary">
-                Go to Browse Crops
+                Go to Buyer Portal
               </Link>
             )}
-            {currentUser.role === 'Farmer' && (
+            {userRole === 'farmer' && (
               <Link to="/farmer" className="btn-unauth-primary">
-                Go to Farmer Dashboard
+                Go to Farmer Portal
               </Link>
             )}
-            {currentUser.role === 'Admin' && (
+            {userRole === 'admin' && (
               <Link to="/admin" className="btn-unauth-primary">
-                Go to Admin Dashboard
+                Go to Super Admin Portal
               </Link>
             )}
             <Link to="/" className="btn-unauth-secondary">
               Back to Home
             </Link>
           </div>
-
-          <div className="security-notice-box">
-            ℹ️ <strong>Architecture Note:</strong> Client-side route protection provides
-            seamless UX feedback. In production, real security relies on server-side
-            token authorization and database Row-Level Security (RLS).
-          </div>
         </div>
       </div>
     );
   }
 
-  // Authorized
   return children;
 }
 

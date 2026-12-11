@@ -131,6 +131,7 @@ const PRODUCTS = [
     farm_location: 'Salagame Road, Hassan',
     storage_handling_info: 'Store in a cool, airy basket away from direct sunlight.',
     expiry_info: 'Best consumed within 4–5 days of harvest.',
+    image_url: '/assets/products/nati-tomatoes.jpg',
     is_daily_essential: true,
     is_featured: true,
   },
@@ -147,6 +148,7 @@ const PRODUCTS = [
     farm_location: 'Salagame Road, Hassan',
     storage_handling_info: 'Keep in a dry, dark, ventilated space.',
     expiry_info: 'Stays fresh for up to 14 days.',
+    image_url: '/assets/products/baby-potatoes.jpg',
     is_daily_essential: true,
     is_featured: false,
   },
@@ -163,6 +165,7 @@ const PRODUCTS = [
     farm_location: 'Salagame Road, Hassan',
     storage_handling_info: 'Refrigerate in a breathable bag.',
     expiry_info: 'Best within 3–4 days.',
+    image_url: '/assets/products/green-beans.jpg',
     is_daily_essential: true,
     is_featured: false,
   },
@@ -179,6 +182,7 @@ const PRODUCTS = [
     farm_location: 'Salagame Road, Hassan',
     storage_handling_info: 'Keep at room temperature; do not refrigerate.',
     expiry_info: 'Consume within 3–5 days.',
+    image_url: '/assets/products/yelakki-bananas.jpg',
     is_daily_essential: true,
     is_featured: true,
   },
@@ -195,6 +199,7 @@ const PRODUCTS = [
     farm_location: 'Bisle Ghat Road, Sakleshpur',
     storage_handling_info: 'Store in a cool dry place or refrigerate for longer freshness.',
     expiry_info: 'Best within 7 days.',
+    image_url: '/assets/products/sweet-oranges.jpg',
     is_daily_essential: false,
     is_featured: true,
   },
@@ -211,6 +216,7 @@ const PRODUCTS = [
     farm_location: 'Halebeedu Road, Belur',
     storage_handling_info: 'Keep refrigerated at 4°C immediately upon delivery; boil before use.',
     expiry_info: 'Consume within 24–48 hours.',
+    image_url: '/assets/products/a2-cow-milk.jpg',
     is_daily_essential: true,
     is_featured: true,
   },
@@ -513,15 +519,45 @@ async function seedMarketplace() {
       is_available: true,
     };
 
+    let productId;
     if (existingProducts && existingProducts.length > 0) {
+      productId = existingProducts[0].id;
       const { error: updErr } = await supabase
         .from('products')
         .update(payload)
-        .eq('id', existingProducts[0].id);
+        .eq('id', productId);
       if (updErr) throw new Error(`Product update failed (${product.name}): ${updErr.message}`);
     } else {
-      const { error: insErr } = await supabase.from('products').insert(payload);
+      const { data: inserted, error: insErr } = await supabase
+        .from('products')
+        .insert(payload)
+        .select('id')
+        .single();
       if (insErr) throw new Error(`Product insert failed (${product.name}): ${insErr.message}`);
+      productId = inserted.id;
+    }
+
+    if (product.image_url && productId) {
+      const { data: existingImgs } = await supabase
+        .from('product_images')
+        .select('id')
+        .eq('product_id', productId)
+        .eq('is_primary', true)
+        .limit(1);
+
+      if (existingImgs && existingImgs.length > 0) {
+        await supabase
+          .from('product_images')
+          .update({ image_url: product.image_url })
+          .eq('id', existingImgs[0].id);
+      } else {
+        await supabase.from('product_images').insert({
+          product_id: productId,
+          image_url: product.image_url,
+          is_primary: true,
+          sort_order: 0,
+        });
+      }
     }
 
     console.log(`  + Product: ${product.name} (₹${product.price}/${product.unit})`);

@@ -352,7 +352,7 @@ const PRODUCTS = [
     farm_location: 'Bisle Ghat Road, Sakleshpur',
     storage_handling_info: 'Keep sealed in a cool, dry jar.',
     expiry_info: 'Best before 18 months.',
-    image_url: '/assets/products/forest-honey.jpg',
+    image_url: '/assets/products/black-pepper.jpg',
     is_daily_essential: false,
     is_featured: false,
   },

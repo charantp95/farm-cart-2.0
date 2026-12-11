@@ -20,6 +20,7 @@ FROM (
     ('Organic Finger Millet (Ragi)', '/assets/products/finger-millet-ragi.jpg'),
     ('Unpolished Toor Dal', '/assets/products/toor-dal.jpg'),
     ('Sakleshpur Green Cardamom', '/assets/products/green-cardamom.png'),
+    ('Single-Estate Black Pepper', '/assets/products/black-pepper.jpg'),
     ('Fresh Mysore Jasmine (Mallige) Strings', '/assets/products/mysore-jasmine.jpg')
 ) AS v(product_name, image_url)
 JOIN public.products p ON p.name = v.product_name
